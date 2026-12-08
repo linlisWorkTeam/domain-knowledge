@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
 | AC-CONFIG-001 | Given 两个项目配置、同项目不同场景及知识卡片版本，When 选择项目/场景并启动任务、随后修改配置及恢复旧任务，Then 依赖/构建说明留在项目配置，角色只收到必要字段；同项目只换卡片可复用配置，不同项目使用各自配置；本轮卡片/配置版本与摘要、实际生效场景、可读白名单及输出根目录固定可查，旧任务不随修改漂移，冻结版本不可用则明确失败。 |
 | AC-CODE-001 | Given 含公开接口的知识卡片和合法项目配置，When 组装并执行 CodeAgent，Then 无须独立 publicInterfaceRefs 或原仓库接口文件，只接收卡片与裁剪出的 C/C++ 标准、依赖和允许输出路径；不传整份场景、参考测试或答案，完整构建配置仅交执行器，返回包含源码 path/content 的 files 列表。 |
 | AC-CODE-002 | Given 合法输出及包含绝对路径、越界、重复、未授权文件或符号链接逃逸的输出，When 框架接收 CodeAgent files，Then 先校验整组再落盘，非法输出不写入源码目录；合法 C/C++ 源码只写本轮隔离输出目录并留工件引用，原业务仓库不变，比较、编译和测试由后续执行器完成。 |
-| AC-MODULE-001 | Given 固定源码清单的模块预览，When 重复预览、确认匹配的模块选择或使用其他源码版本确认，Then 相同预览引用可复用，匹配输入保存既有身份的项目快照，版本冲突不创建快照或知识任务。 |
+| AC-MODULE-001 | Given 固定源码清单的模块预览，When 重复预览、确认匹配的模块选择或使用其他源码版本与分组策略确认，Then 相同预览引用可复用，默认和实验策略保存各自确认的文件范围，版本或策略冲突不创建快照或知识任务。 |
 
 ## 需求追踪矩阵
 
@@ -119,7 +119,7 @@ SPDX-License-Identifier: MIT
 | KF-SYS-043 | AC-SEARCH-001 | Planned | — | — |
 | KF-SYS-044 | AC-CONFIG-001 | Partial | `src/domain/agents/ProjectAgentConfiguration.ts`、`src/application/services/AutomatedProjectWorkflow.ts` | `tests/integration/TestGenExecution.test.ts`、`tests/integration/RunConfiguration.test.ts` |
 | KF-SYS-045 | AC-CODE-001、AC-CODE-002 | Implemented | `src/domain/agents/codeAgent/CodeAgentContract.ts` | `src/domain/agents/codeAgent/CodeAgent.test.ts`、`tests/acceptance/AutomatedLanggraphFlow.test.ts`、`tests/acceptance/DshConfiguredFlow.test.ts` |
-| KF-SYS-046 | AC-MODULE-001 | Implemented | `src/application/services/RepositoryAnalysis.ts`、`src/application/services/WorkbenchProjects.ts`、`web/RepositoryAnalysis.js` | `tests/integration/RepositoryAnalysis.test.ts`、`tests/integration/ProjectDirectoryReader.test.ts`、`tests/e2e/WorkbenchEntry.spec.ts` |
+| KF-SYS-046 | AC-MODULE-001 | Implemented | `src/infrastructure/source/IncludeGraphDiscovery.ts`、`src/application/services/RepositoryAnalysis.ts`、`src/application/services/WorkbenchProjects.ts`、`web/RepositoryAnalysis.js` | `tests/integration/RepositoryAnalysis.test.ts`、`tests/integration/ProjectDirectoryReader.test.ts`、`tests/e2e/WorkbenchEntry.spec.ts` |
 | KF-UI-001 | AC-UI-001 | Implemented | `web/App.js` + `src/interfaces/runner/Server.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-002 | AC-UI-002 | Implemented | `web/App.js` + `src/interfaces/runner/ConsoleReadModel.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-003 | AC-UI-003 | Implemented | `src/application/services/AutomatedProjectWorkflow.ts` + `web/App.js` | `tests/acceptance/AutomatedLanggraphFlow.test.ts` + `tests/e2e/Console.spec.ts` |

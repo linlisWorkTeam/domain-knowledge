@@ -11,6 +11,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { GitRepositoryAnalyzer } from '../../src/infrastructure/source/GitRepositoryAnalyzer.ts';
+import { IncludeGraphDiscovery } from '../../src/infrastructure/source/IncludeGraphDiscovery.ts';
+import { INCLUDE_GRAPH_STRATEGY } from '../../src/domain/sourceScan/ModuleDiscovery.ts';
+import { groupRepositoryModules, type RepositoryFile } from '../../src/domain/sourceScan/RepositoryAnalysis.ts';
 import { createKnowledgeServer } from '../../src/interfaces/runner/Server.ts';
 import { createComposition } from '../../src/interfaces/runner/Composition.ts';
 
@@ -195,4 +198,82 @@ test('custom folder modules freeze their identity and source range across restar
     assert.deepEqual(composition.apps.workbenchProjects.store.get(first.snapshotId), first);
     assert.deepEqual(await composition.apps.workbenchProjects.create(request), first);
   } finally { await composition.close(); rmSync(runtimeDir, { recursive: true, force: true }); rmSync(fixture.root, { recursive: true, force: true }); }
+});
+
+test('dependency preview confirms the exact grouped Git scope and rejects the wrong strategy', async () => {
+  const fixture = repository();
+  const runtimeDir = mkdtempSync(join(tmpdir(), 'dependency-preview-'));
+  const instance = createKnowledgeServer({ runtimeDir, anonymousAccess: true });
+  instance.server.listen(0, '127.0.0.1'); await once(instance.server, 'listening');
+  const address = instance.server.address();
+  assert.ok(address && typeof address !== 'string');
+  const base = 'http://127.0.0.1:' + address.port + '/api/v1/';
+  const post = (path: string, data: unknown) => fetch(base + path, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  try {
+    mkdirSync(join(fixture.root, 'core'));
+    writeFileSync(join(fixture.root, 'parser.c'), [
+      '/*', '#include "ignored.h"', '*/', '#include "core/dep.h"', '#include "core/dep.h"', '#include <ignored.h>',
+    ].join('\n'));
+    writeFileSync(join(fixture.root, 'ignored.h'), 'int ignored(void);\n');
+    writeFileSync(join(fixture.root, 'core', 'dep.h'), 'int dependency(void);\n');
+    writeFileSync(join(fixture.root, 'core', 'dep.c'), '#include \\\n"../parser.h"\n');
+    writeFileSync(join(fixture.root, 'convert.cpp'), ['#include "parser.h"', 'auto text = R"doc(',
+      '#include "ignored.h"', ')doc";'].join('\n'));
+    fixture.git(['add', '.']); fixture.git(['commit', '-qm', 'Local includes across modules']);
+    const input = { directory: fixture.root, revision: fixture.git(['rev-parse', 'HEAD']) };
+    const defaultPreview = await (await post('repository-analyses', input)).json();
+    const graphInput = { ...input, moduleStrategy: INCLUDE_GRAPH_STRATEGY };
+    const response = await post('repository-analyses', graphInput);
+    assert.equal(response.status, 200);
+    const preview = await response.json();
+    assert.deepEqual(preview.manifestRef, defaultPreview.manifestRef);
+    assert.notEqual(preview.moduleDiscovery.previewRef.artifactId, defaultPreview.moduleDiscovery.previewRef.artifactId);
+    assert.deepEqual(preview.moduleDiscovery.graph, { scannedFiles: 6, defaultCandidates: 4, graphCandidates: 3,
+      resolvedEdges: 3, crossModuleEdgesBefore: 3, crossModuleEdgesAfter: 1,
+      crossModuleIncludes: [{ moduleId: 'convert', targetCount: 1, targetPaths: ['parser.h'] }] });
+    const evidence = JSON.parse(Buffer.from(await instance.composition.artifacts.get(preview.moduleDiscovery.previewRef)).toString());
+    assert.deepEqual(evidence.graph.edges, [
+      { fromPath: 'convert.cpp', toPath: 'parser.h' },
+      { fromPath: 'core/dep.c', toPath: 'parser.h' },
+      { fromPath: 'parser.c', toPath: 'core/dep.h' },
+    ]);
+    const merged = preview.modules.find((module: { moduleId: string }) => module.moduleId === 'parser');
+    assert.deepEqual(merged.sourcePaths, ['core/dep.c', 'core/dep.h', 'parser.c', 'parser.h']);
+    assert.ok(!preview.modules.some((module: { moduleId: string }) => module.moduleId === 'core/dep'));
+    assert.deepEqual(preview.modules.filter((module: { moduleId: string }) => ['convert', 'ignored', 'other'].includes(module.moduleId)),
+      defaultPreview.modules.filter((module: { moduleId: string }) => ['convert', 'ignored', 'other'].includes(module.moduleId)));
+    writeFileSync(join(fixture.root, 'parser.c'), 'int unrelated_edit(void);\n');
+    const repeated = await (await post('repository-analyses', graphInput)).json();
+    assert.deepEqual(repeated.moduleDiscovery, preview.moduleDiscovery);
+    const selection = { ...graphInput, moduleIds: ['parser'], modulePreviewId: preview.moduleDiscovery.previewRef.artifactId };
+    const mismatched = await post('projects', { ...selection, moduleStrategy: 'same-path-stem-v1' });
+    assert.equal(mismatched.status, 409);
+    assert.equal((await mismatched.json()).error.code, 'PROJECT_MODULE_PREVIEW_CONFLICT');
+    const invalid = await post('repository-analyses', { ...input, moduleStrategy: 'unknown' });
+    assert.equal(invalid.status, 422);
+    assert.equal(instance.composition.apps.workbenchProjects.store.list().length, 0);
+    const saved = await post('projects', selection);
+    assert.equal(saved.status, 200);
+    const snapshot = await saved.json();
+    assert.equal(snapshot.commit, input.revision);
+    assert.deepEqual(snapshot.modules, [merged]);
+    assert.equal(instance.composition.apps.workbenchStages.store.list().length, 0);
+  } finally {
+    await instance.composition.shutdown(); instance.server.close(); await once(instance.server, 'close');
+    rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test('optional dependency discovery rejects inputs over its scan budget before reading source bodies', async () => {
+  const files = Array.from({ length: 513 }, (_, index): RepositoryFile => ({
+    path: index + '.c', kind: 'source', language: 'c', objectId: String(index), size: 1,
+  }));
+  const discovery = new IncludeGraphDiscovery({ readFiles: async () => assert.fail('oversized input must be rejected before reads') });
+  await assert.rejects(discovery.discover({
+    schemaVersion: 'repository-analysis-v1', directory: '/unused', repositoryId: 'fixture',
+    requestedRevision: 'HEAD', commit: '0'.repeat(40), sourceDigest: 'unused', files, modules: groupRepositoryModules(files),
+    buildSystems: [], tools: [], resources: { availableDiskBytes: 0, availableMemoryBytes: 0 }, warnings: [],
+  }), /REPOSITORY_MODULE_GRAPH_TOO_LARGE/);
 });

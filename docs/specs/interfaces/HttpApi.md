@@ -49,8 +49,8 @@ Available 是已接线路由；Planned 路由不作为当前能力。Available /
 | `GET /api/v1/activity` | Available | 跨 Run 审计活动列表，支持 type、runId、severity、时间和分页过滤。 |
 | `GET /api/v1/activity/stream` | Available | 跨 Run SSE 活动流，支持断线续传。 |
 | `GET /api/v1/knowledge/health?window=<window>` | Available | 返回有明确分子、分母、样本窗口和规则版本的 freshness、coverage、quality，以及仅在三项均可用时计算的 0–100 总分；不得输出模型臆测分数。 |
-| `POST /api/v1/repository-analyses` | Available | 接收 directory 和可选 revision（默认 HEAD），支持固定 Git 提交和 WORKTREE 目录冻结。返回源码清单、候选模块、模块预览和环境观测。 |
-| `POST /api/v1/projects` | Available | 使用 directory、revision、模块选择和声明式 build 冻结工作台项目输入。可提交 modulePreviewId 校验候选来源，返回不可变 workbench-project-v1 快照。 |
+| `POST /api/v1/repository-analyses` | Available | 接收 directory 和可选 revision（默认 HEAD），支持固定 Git 提交和 WORKTREE 目录冻结。可用 moduleStrategy 选择分组，返回源码清单、候选模块、模块预览和环境观测。 |
+| `POST /api/v1/projects` | Available | 使用 directory、revision、模块选择和声明式 build 冻结工作台项目输入。可提交 modulePreviewId 和 moduleStrategy 校验候选来源，返回不可变 workbench-project-v1 快照。 |
 | `GET /api/v1/projects` | Available | snapshots输入历史，可按projectId过滤，最新保存优先；不读取源码正文。 |
 | `GET /api/v1/projects/:snapshotId` | Available | 读取明确输入版本，不跟随HEAD或覆盖历史。 |
 | `POST /api/v1/generations` | Available | snapshotId及可选scopes（以moduleId为键，entryPath/astFilter/symbols）；冻结模型配置，启动或复用C/C++ GENERATE任务，返回task。已有卡片可立即读取；任务状态、取消和同输入恢复共用stage-tasks。 |
@@ -220,9 +220,11 @@ GET /api/v1/stage-tasks 支持 snapshotId、stage 查询参数，与 projectId �
 
 目录项目通过 repository-analyses 的 revision=WORKTREE 冻结本地目录，返回 directory:SHA256 版本、directorySnapshot 概要及 inventory 文件清单；projects 使用该返回版本保存输入，不能把WORKTREE留作动态执行引用。原分支、标签和提交参数保留 Git 语义。DIRECTORY_* 输入、超限或损坏错误返回 422，SOURCE_ACCESS_DENIED 返回 403。
 
-分析响应包含 `moduleDiscovery`，字段为 `schemaVersion`（`module-discovery-v1`）、`strategy`（`same-path-stem-v1`）及 `previewRef`。模块范围仍从响应的 `modules` 读取。保存时将 `previewRef.artifactId` 作为 `modulePreviewId`，并传入分析返回的 `commit` 作为 `revision`，同时提供 `moduleIds` 或 `moduleDefinitions`。此流程适用于 Git 和冻结目录。
+分析请求可带 `moduleStrategy`。默认 `same-path-stem-v1` 沿用同名文件候选，`c-quoted-includes-louvain-v1` 启用实验依赖图分组。响应的 `moduleDiscovery` 包含 `schemaVersion`（`module-discovery-v1`）、`strategy` 及 `previewRef`。模块范围及可选状态从响应的 `modules` 读取。实验策略另外返回 `moduleDiscovery.graph`，包含扫描文件数、前后候选数、引用边数、前后跨模块边数，以及受影响候选的 `crossModuleIncludes`（`moduleId`、`targetCount`、最多五条 `targetPaths`）。响应的 `manifestRef` 仍指向原始源码清单。
 
-预览引用失效或源码清单不匹配时返回 409 `PROJECT_MODULE_PREVIEW_CONFLICT`。格式错误的标识、未固定的 revision 或缺少显式模块范围返回 422 `PROJECT_MODULE_PREVIEW_INVALID`。原有调用可省略 `modulePreviewId`。相同模块、源码和构建配置沿用相同项目快照，保存不启动知识生成。
+保存时将 `previewRef.artifactId` 作为 `modulePreviewId`，并传入分析返回的 `commit` 作为 `revision`，同时提供 `moduleIds` 或 `moduleDefinitions`。实验策略需带回同一 `moduleStrategy`。省略策略对应默认策略。此流程适用于 Git 和冻结目录。
+
+预览引用失效或源码清单、分组策略不匹配时返回 409 `PROJECT_MODULE_PREVIEW_CONFLICT`。格式错误的标识、未固定的 revision 或缺少显式模块范围返回 422 `PROJECT_MODULE_PREVIEW_INVALID`。实验图超出文件、源码体积或边数量上限返回 422 `REPOSITORY_MODULE_GRAPH_TOO_LARGE`，未知策略返回 422 `REPOSITORY_MODULE_STRATEGY_INVALID`。原有调用可省略 `modulePreviewId` 和 `moduleStrategy`。相同模块、源码和构建配置沿用相同项目快照，保存不启动知识生成。
 
 POST /api/v1/projects 新增可选 moduleDefinitions，形如 `[{moduleId:"parser",directories:["src/parser"]}]`，与 moduleIds 互斥。目录相对固定仓库根目录，`.` 表示根目录；拒绝绝对路径、父目录跳转、空范围、重复名称和不存在的目录。自定义模块从固定清单递归选择源码，测试文件仅保留路径、不作为生成源码。首批执行仍限定 C/C++ 单一实现语言，模块名称与目录定义进入不可变快照身份；不提供此字段时保留旧输入身份及行为。
 

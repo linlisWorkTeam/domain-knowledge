@@ -33,6 +33,8 @@
     "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
+    "graphology": "0.26.0",
+    "graphology-communities-louvain": "2.0.2",
     "undici": "8.9.0",
     "yaml": "2.9.0"
   },

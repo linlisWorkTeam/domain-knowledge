@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { createStageTask, type StageInput } from '../../src/domain/workbench/StageTask.ts';
 import { createPipeline } from '../../src/domain/workbench/WorkbenchPipeline.ts';
 import { createKnowledgeServer } from '../../src/interfaces/runner/Server.ts';
+import { INCLUDE_GRAPH_STRATEGY } from '../../src/domain/sourceScan/ModuleDiscovery.ts';
 
 test('project selector owns repository inputs and overview retains historical health', async ({ page }) => {
   const root = mkdtempSync(join(tmpdir(), 'workbench-entry-browser-'));
@@ -46,6 +47,55 @@ test('project selector owns repository inputs and overview retains historical he
     await expect(page.getByRole('button', { name: 'Agent 设置', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Agent 设置', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Agent 设置', exact: true })).toBeVisible();
+  } finally {
+    instance.server.closeAllConnections();
+    await new Promise<void>(resolve => instance.server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('project settings previews and confirms a dependency group from a frozen directory', async ({ page }) => {
+  const root = mkdtempSync(join(tmpdir(), 'graph-browser-'));
+  const repository = join(root, 'source'); mkdirSync(repository);
+  writeFileSync(join(repository, 'parse.c'), '#include "helper.h"\n');
+  writeFileSync(join(repository, 'helper.h'), 'int helper(void);\n');
+  writeFileSync(join(repository, 'helper.c'), '#include "helper.h"\n');
+  writeFileSync(join(repository, 'convert.cpp'), '#include "helper.h"\n');
+  const instance = createKnowledgeServer({ runtimeDir: join(root, 'runtime'), anonymousAccess: true });
+  instance.server.listen(0, '127.0.0.1'); await once(instance.server, 'listening');
+  const address = instance.server.address();
+  if (!address || typeof address === 'string') throw new Error('TEST_SERVER_ADDRESS_INVALID');
+  try {
+    await page.goto(`http://127.0.0.1:${address.port}`);
+    await page.getByRole('button', { name: '选择项目', exact: true }).click();
+    await page.getByLabel('本地代码目录', { exact: true }).fill(repository);
+    const strategy = page.getByRole('combobox', { name: '模块分组策略', exact: true });
+    await expect(strategy).toHaveValue('same-path-stem-v1');
+    await page.getByRole('button', { name: '读取目录', exact: true }).click();
+    await expect(page.locator('[data-project-module]')).toHaveCount(3);
+    await strategy.selectOption(INCLUDE_GRAPH_STRATEGY);
+    await expect(page.locator('[data-repository-result]')).toContainText('重新读取目录');
+    const analyzed = page.waitForResponse(response => response.url().endsWith('/api/v1/repository-analyses'));
+    await page.getByRole('button', { name: '读取目录', exact: true }).click();
+    const preview = await (await analyzed).json();
+    await expect(page.locator('[data-module-graph]')).toContainText('跨模块引用 2 → 1');
+    await expect(page.locator('[data-project-module]')).toHaveCount(2);
+    const convert = page.locator('[data-project-module][value="convert"]');
+    await expect(convert.locator('xpath=../..')).toContainText('引用其他候选中的 1 个文件，包括 helper.h');
+    await convert.uncheck();
+    writeFileSync(join(repository, 'parse.c'), '/* edited after preview */');
+    const saved = page.waitForResponse(response => response.url().endsWith('/api/v1/projects') && response.request().method() === 'POST');
+    await page.getByRole('button', { name: '保存项目输入', exact: true }).click();
+    const confirmation = await saved;
+    expect(confirmation.request().postDataJSON()).toMatchObject({
+      revision: preview.commit, modulePreviewId: preview.moduleDiscovery.previewRef.artifactId, moduleStrategy: INCLUDE_GRAPH_STRATEGY,
+    });
+    expect(confirmation.status()).toBe(200);
+    const project = await confirmation.json();
+    expect(project.modules[0].sourcePaths).toEqual(['helper.c', 'helper.h', 'parse.c']);
+    expect(project.commit).toBe(preview.commit);
+    const source = project.sourceFiles.find((file: { path: string }) => file.path === 'parse.c');
+    expect(Buffer.from(await instance.composition.artifacts.get(source.ref)).toString()).toBe('#include "helper.h"\n');
   } finally {
     instance.server.closeAllConnections();
     await new Promise<void>(resolve => instance.server.close(() => resolve()));

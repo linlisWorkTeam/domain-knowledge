@@ -15,6 +15,7 @@ import { dirname } from 'node:path';
 import { createComposition } from './Composition.ts';
 import type { PublicationOperations } from '../../application/services/PublicationOperations.ts';
 import { parseProjectScenario } from '../../application/services/ProjectScenario.ts';
+import { moduleDiscoveryStrategy } from '../../domain/sourceScan/ModuleDiscovery.ts';
 import type {
   OperationalMetricsPort, ProviderConnectionProbe, ProviderEndpointPolicy, ProviderSettingsStore,
 } from '../../application/ports/ApplicationPorts.ts';
@@ -578,7 +579,7 @@ export function createKnowledgeServer(input: {
           send(response, 200, snapshot); return;
         }
         if (request.method === 'POST' && url.pathname === '/api/v1/projects') {
-          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision', 'moduleIds', 'moduleDefinitions', 'modulePreviewId', 'build', 'moduleBuilds']);
+          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision', 'moduleIds', 'moduleDefinitions', 'modulePreviewId', 'moduleStrategy', 'build', 'moduleBuilds']);
           if (typeof payload.directory !== 'string' || (payload.revision !== undefined && typeof payload.revision !== 'string')
             || (payload.modulePreviewId !== undefined && typeof payload.modulePreviewId !== 'string')
             || (payload.moduleIds !== undefined && (!Array.isArray(payload.moduleIds) || payload.moduleIds.some((value) => typeof value !== 'string')))) throw new Error('PAYLOAD_INVALID');
@@ -586,18 +587,21 @@ export function createKnowledgeServer(input: {
           response.once('close', abort);
           try { send(response, 200, await composition.apps.workbenchProjects.create({
             directory: payload.directory, revision: payload.revision, moduleIds: payload.moduleIds as string[] | undefined,
-            moduleDefinitions: payload.moduleDefinitions, modulePreviewId: payload.modulePreviewId, build: payload.build, moduleBuilds: payload.moduleBuilds,
+            moduleDefinitions: payload.moduleDefinitions, modulePreviewId: payload.modulePreviewId,
+            moduleStrategy: payload.moduleStrategy === undefined ? undefined : moduleDiscoveryStrategy(payload.moduleStrategy),
+            build: payload.build, moduleBuilds: payload.moduleBuilds,
           }, controller.signal)); }
           finally { response.off('close', abort); }
           return;
         }
         if (request.method === 'POST' && url.pathname === '/api/v1/repository-analyses') {
-          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision']);
+          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision', 'moduleStrategy']);
           if (typeof payload.directory !== 'string' || (payload.revision !== undefined && typeof payload.revision !== 'string')) throw new Error('PAYLOAD_INVALID');
           const controller = new AbortController();
           const abort = () => { if (!response.writableEnded) controller.abort(); };
           response.once('close', abort);
-          try { send(response, 200, await composition.apps.repositoryAnalysis.preview(payload.directory, payload.revision, controller.signal)); }
+          try { send(response, 200, await composition.apps.repositoryAnalysis.preview(payload.directory, payload.revision, controller.signal,
+            moduleDiscoveryStrategy(payload.moduleStrategy))); }
           finally { response.off('close', abort); }
           return;
         }

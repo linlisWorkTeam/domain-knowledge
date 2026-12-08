@@ -8,6 +8,7 @@ import type { ArtifactStore } from '../ports/ApplicationPorts.ts';
 import type { RepositorySourceReader } from '../ports/RepositoryAnalysisPorts.ts';
 import type { WorkbenchProjectStore } from '../ports/WorkbenchProjectPorts.ts';
 import type { RepositoryAnalysisService } from './RepositoryAnalysis.ts';
+import { moduleDiscoveryStrategy, type ModuleDiscoveryStrategy } from '../../domain/sourceScan/ModuleDiscovery.ts';
 
 interface ProjectInput {
   directory: string;
@@ -15,6 +16,7 @@ interface ProjectInput {
   moduleIds?: string[];
   moduleDefinitions?: unknown;
   modulePreviewId?: string;
+  moduleStrategy?: ModuleDiscoveryStrategy;
   build?: unknown;
   moduleBuilds?: unknown;
 }
@@ -30,16 +32,19 @@ export class WorkbenchProjects {
   }
   async create(request: ProjectInput, signal?: AbortSignal) {
     if (request.moduleDefinitions !== undefined && request.moduleIds !== undefined) throw new Error('PROJECT_MODULE_DEFINITION_INVALID');
+    if (request.moduleStrategy !== undefined && request.modulePreviewId === undefined) throw new Error('PROJECT_MODULE_PREVIEW_INVALID');
     if (request.modulePreviewId !== undefined && (
       !/^sha256:[a-f0-9]{64}$/.test(request.modulePreviewId)
       || !request.revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64}|directory:[a-f0-9]{64})$/.test(request.revision)
       || (request.moduleIds === undefined && request.moduleDefinitions === undefined)
     )) throw new Error('PROJECT_MODULE_PREVIEW_INVALID');
     const build = buildConstraints(request.build);
+    const strategy = moduleDiscoveryStrategy(request.moduleStrategy);
     const report = await this.analysis.analyze(request.directory, request.revision, signal);
-    if (request.modulePreviewId !== undefined) await this.analysis.verifyPreview(report.manifestRef, request.modulePreviewId);
+    const candidates = request.modulePreviewId === undefined ? report.modules
+      : await this.analysis.verifyPreview(report, request.modulePreviewId, strategy, signal);
     const custom = request.moduleDefinitions === undefined ? undefined : defineProjectModules(report, request.moduleDefinitions);
-    const modules = custom?.modules ?? selectProjectModules(report, request.moduleIds);
+    const modules = custom?.modules ?? selectProjectModules({ ...report, modules: candidates }, request.moduleIds);
     const moduleBuilds = projectModuleBuilds(request.moduleBuilds, modules, build);
     const paths = [...new Set([...modules.flatMap((module) => module.sourcePaths), ...report.files.filter((file) => file.kind === 'build').map((file) => file.path)])].sort();
     const files = await this.reader.readFiles(report.directory, report.commit, paths, signal);
