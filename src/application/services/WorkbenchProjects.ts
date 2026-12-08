@@ -8,6 +8,17 @@ import type { ArtifactStore } from '../ports/ApplicationPorts.ts';
 import type { RepositorySourceReader } from '../ports/RepositoryAnalysisPorts.ts';
 import type { WorkbenchProjectStore } from '../ports/WorkbenchProjectPorts.ts';
 import type { RepositoryAnalysisService } from './RepositoryAnalysis.ts';
+
+interface ProjectInput {
+  directory: string;
+  revision?: string;
+  moduleIds?: string[];
+  moduleDefinitions?: unknown;
+  modulePreviewId?: string;
+  build?: unknown;
+  moduleBuilds?: unknown;
+}
+
 export class WorkbenchProjects {
   readonly store: WorkbenchProjectStore;
   private readonly analysis: RepositoryAnalysisService;
@@ -17,10 +28,16 @@ export class WorkbenchProjects {
     reader: RepositorySourceReader, artifacts: ArtifactStore) {
     this.store = store; this.analysis = analysis; this.reader = reader; this.artifacts = artifacts;
   }
-  async create(request: { directory: string; revision?: string; moduleIds?: string[]; moduleDefinitions?: unknown; build?: unknown; moduleBuilds?: unknown }, signal?: AbortSignal) {
+  async create(request: ProjectInput, signal?: AbortSignal) {
+    if (request.moduleDefinitions !== undefined && request.moduleIds !== undefined) throw new Error('PROJECT_MODULE_DEFINITION_INVALID');
+    if (request.modulePreviewId !== undefined && (
+      !/^sha256:[a-f0-9]{64}$/.test(request.modulePreviewId)
+      || !request.revision || !/^(?:[a-f0-9]{40}|[a-f0-9]{64}|directory:[a-f0-9]{64})$/.test(request.revision)
+      || (request.moduleIds === undefined && request.moduleDefinitions === undefined)
+    )) throw new Error('PROJECT_MODULE_PREVIEW_INVALID');
     const build = buildConstraints(request.build);
     const report = await this.analysis.analyze(request.directory, request.revision, signal);
-    if (request.moduleDefinitions !== undefined && request.moduleIds !== undefined) throw new Error('PROJECT_MODULE_DEFINITION_INVALID');
+    if (request.modulePreviewId !== undefined) await this.analysis.verifyPreview(report.manifestRef, request.modulePreviewId);
     const custom = request.moduleDefinitions === undefined ? undefined : defineProjectModules(report, request.moduleDefinitions);
     const modules = custom?.modules ?? selectProjectModules(report, request.moduleIds);
     const moduleBuilds = projectModuleBuilds(request.moduleBuilds, modules, build);

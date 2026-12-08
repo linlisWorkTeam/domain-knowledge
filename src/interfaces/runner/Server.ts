@@ -316,6 +316,7 @@ export function mapHttpError(error: unknown, id = 'req_unknown'): { status: numb
   if (['SOURCE_HISTORICAL_REVIEW_POLICY_INVALID', 'SOURCE_REASSESSMENT_NO_FINDINGS'].includes(code)) return { status: 409, body: errorBody(code, '没有可重新核实的历史意见，或复核执行版本不匹配。', id) };
   if (code.startsWith('DIRECTORY_')) return { status: 422, body: errorBody(code, code, id) };
   if (code.startsWith('REPOSITORY_')) return { status: 422, body: errorBody(code, code, id) };
+  if (code === 'PROJECT_MODULE_PREVIEW_CONFLICT') return { status: 409, body: errorBody(code, '模块预览与当前保存的源码版本不匹配，请重新读取目录并确认模块。', id) };
   if (code.startsWith('PROJECT_')) return { status: 422, body: errorBody(code, code, id) };
   if (code.startsWith('GENERATION_') || code.startsWith('RECONSTRUCTION_')) return { status: 422, body: errorBody(code, code, id) };
   if (code.startsWith('WORKBENCH_RESOURCE_')) return { status: 503, body: errorBody(code, '服务器资源不足，分析未启动。', id) };
@@ -577,12 +578,16 @@ export function createKnowledgeServer(input: {
           send(response, 200, snapshot); return;
         }
         if (request.method === 'POST' && url.pathname === '/api/v1/projects') {
-          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision', 'moduleIds', 'moduleDefinitions', 'build', 'moduleBuilds']);
+          const payload = await body(request); requireOnlyKeys(payload, ['directory', 'revision', 'moduleIds', 'moduleDefinitions', 'modulePreviewId', 'build', 'moduleBuilds']);
           if (typeof payload.directory !== 'string' || (payload.revision !== undefined && typeof payload.revision !== 'string')
+            || (payload.modulePreviewId !== undefined && typeof payload.modulePreviewId !== 'string')
             || (payload.moduleIds !== undefined && (!Array.isArray(payload.moduleIds) || payload.moduleIds.some((value) => typeof value !== 'string')))) throw new Error('PAYLOAD_INVALID');
           const controller = new AbortController(); const abort = () => { if (!response.writableEnded) controller.abort(); };
           response.once('close', abort);
-          try { send(response, 200, await composition.apps.workbenchProjects.create({ directory: payload.directory, revision: payload.revision as string | undefined, moduleIds: payload.moduleIds as string[] | undefined, moduleDefinitions: payload.moduleDefinitions, build: payload.build, moduleBuilds: payload.moduleBuilds }, controller.signal)); }
+          try { send(response, 200, await composition.apps.workbenchProjects.create({
+            directory: payload.directory, revision: payload.revision, moduleIds: payload.moduleIds as string[] | undefined,
+            moduleDefinitions: payload.moduleDefinitions, modulePreviewId: payload.modulePreviewId, build: payload.build, moduleBuilds: payload.moduleBuilds,
+          }, controller.signal)); }
           finally { response.off('close', abort); }
           return;
         }
@@ -592,7 +597,7 @@ export function createKnowledgeServer(input: {
           const controller = new AbortController();
           const abort = () => { if (!response.writableEnded) controller.abort(); };
           response.once('close', abort);
-          try { send(response, 200, await composition.apps.repositoryAnalysis.analyze(payload.directory, payload.revision as string | undefined, controller.signal)); }
+          try { send(response, 200, await composition.apps.repositoryAnalysis.preview(payload.directory, payload.revision, controller.signal)); }
           finally { response.off('close', abort); }
           return;
         }

@@ -29,6 +29,8 @@ export interface RepositoryAnalysis {
   inventory?: Array<{ path: string; objectId: string; size: number; kind: 'file' | 'symlink' }>;
 }
 
+export const DEFAULT_MODULE_DISCOVERY_STRATEGY = 'same-path-stem-v1';
+
 /** 同名源码和声明组成候选单元；该启发式不宣称已经完成 AST 或公开接口提取。 */
 export function groupRepositoryModules(files: RepositoryFile[]): RepositoryModule[] {
   const groups = new Map<string, RepositoryFile[]>();

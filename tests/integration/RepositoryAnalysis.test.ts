@@ -110,20 +110,40 @@ test('repository analysis API freezes a reusable manifest and rejects cross-site
   const address = instance.server.address(); assert.ok(address && typeof address !== 'string');
   const url = `http://127.0.0.1:${address.port}/api/v1/repository-analyses`;
   try {
-    const request = () => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ directory: fixture.root, revision: fixture.commit }) });
-    const response = await request(); assert.equal(response.status, 200);
-    const first = await response.json(); const repeated = await (await request()).json();
+    const post = (target: string, data: unknown) => fetch(target, { method: 'POST',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    const input = { directory: fixture.root, revision: fixture.commit };
+    const response = await post(url, input); assert.equal(response.status, 200);
+    const first = await response.json(); const repeated = await (await post(url, input)).json();
     assert.equal(first.manifestRef.artifactId, repeated.manifestRef.artifactId);
+    assert.deepEqual(first.moduleDiscovery, repeated.moduleDiscovery);
+    const { previewRef } = first.moduleDiscovery;
+    const preview = JSON.parse(Buffer.from(await instance.composition.artifacts.get(previewRef)).toString());
+    assert.deepEqual(preview, { schemaVersion: 'module-discovery-v1', strategy: 'same-path-stem-v1', manifestRef: first.manifestRef });
     const manifest = JSON.parse(Buffer.from(await instance.composition.artifacts.get(first.manifestRef)).toString());
     assert.equal(manifest.commit, fixture.commit); assert.equal(manifest.resources, undefined);
     assert.equal(manifest.tools, undefined); assert.ok(manifest.files.length);
     const denied = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://other.test' },
       body: JSON.stringify({ directory: fixture.root }) });
     assert.equal(denied.status, 503);
-    const projectResponse = await fetch(url.replace('repository-analyses', 'projects'), { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ directory: fixture.root, revision: fixture.commit, moduleIds: ['parser'] }) });
+    const projectsUrl = url.replace('repository-analyses', 'projects');
+    const selection = { ...input, moduleIds: ['parser'], modulePreviewId: previewRef.artifactId };
+    const implicit = await post(projectsUrl, { ...selection, moduleIds: undefined });
+    assert.equal(implicit.status, 422);
+    assert.equal((await implicit.json()).error.code, 'PROJECT_MODULE_PREVIEW_INVALID');
+    const unpinned = await post(projectsUrl, { ...selection, revision: 'HEAD' });
+    assert.equal(unpinned.status, 422);
+    fixture.git(['commit', '--allow-empty', '-qm', 'Advance source revision']);
+    const nextCommit = fixture.git(['rev-parse', 'HEAD']);
+    const conflict = await post(projectsUrl, { ...selection, revision: nextCommit });
+    assert.equal(conflict.status, 409);
+    assert.equal((await conflict.json()).error.code, 'PROJECT_MODULE_PREVIEW_CONFLICT');
+    assert.equal(instance.composition.apps.workbenchProjects.store.list().length, 0);
+    const projectResponse = await post(projectsUrl, selection);
     assert.equal(projectResponse.status, 200); const project = await projectResponse.json();
+    const legacy = await post(projectsUrl, { ...selection, modulePreviewId: undefined });
+    assert.equal(legacy.status, 200);
+    assert.deepEqual(await legacy.json(), project);
     const listed = await (await fetch(url.replace('repository-analyses', 'projects'))).json();
     assert.equal(listed.snapshots[0].snapshotId, project.snapshotId);
     const detail = await (await fetch(url.replace('repository-analyses', `projects/${project.snapshotId}`))).json();

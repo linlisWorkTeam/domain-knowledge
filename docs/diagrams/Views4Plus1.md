@@ -153,6 +153,8 @@ sequenceDiagram
 
 ## 工作台场景：固定源码生成可阅读卡片
 
+项目设置先读取固定源码的模块预览。用户确认选中的候选或文件夹模块，工作台校验预览并生成项目快照。下图从已保存的项目快照开始。
+
 ```mermaid
 sequenceDiagram
   actor U as Console用户

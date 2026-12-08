@@ -49,8 +49,8 @@ Available 是已接线路由；Planned 路由不作为当前能力。Available /
 | `GET /api/v1/activity` | Available | 跨 Run 审计活动列表，支持 type、runId、severity、时间和分页过滤。 |
 | `GET /api/v1/activity/stream` | Available | 跨 Run SSE 活动流，支持断线续传。 |
 | `GET /api/v1/knowledge/health?window=<window>` | Available | 返回有明确分子、分母、样本窗口和规则版本的 freshness、coverage、quality，以及仅在三项均可用时计算的 0–100 总分；不得输出模型臆测分数。 |
-| `POST /api/v1/repository-analyses` | Available | directory 与可选 revision（默认 HEAD）；只读固定 Git 提交，返回源码清单、模块候选、工具版本、资源和 CAS manifestRef。不启动生成。 |
-| `POST /api/v1/projects` | Available | directory、revision、moduleIds及声明式build；固定选定源码正文和构建配置，返回不可变workbench-project-v1快照。同输入复用，不启动生成。 |
+| `POST /api/v1/repository-analyses` | Available | 接收 directory 和可选 revision（默认 HEAD），支持固定 Git 提交和 WORKTREE 目录冻结。返回源码清单、候选模块、模块预览和环境观测。 |
+| `POST /api/v1/projects` | Available | 使用 directory、revision、模块选择和声明式 build 冻结工作台项目输入。可提交 modulePreviewId 校验候选来源，返回不可变 workbench-project-v1 快照。 |
 | `GET /api/v1/projects` | Available | snapshots输入历史，可按projectId过滤，最新保存优先；不读取源码正文。 |
 | `GET /api/v1/projects/:snapshotId` | Available | 读取明确输入版本，不跟随HEAD或覆盖历史。 |
 | `POST /api/v1/generations` | Available | snapshotId及可选scopes（以moduleId为键，entryPath/astFilter/symbols）；冻结模型配置，启动或复用C/C++ GENERATE任务，返回task。已有卡片可立即读取；任务状态、取消和同输入恢复共用stage-tasks。 |
@@ -216,6 +216,14 @@ GET /api/v1/stage-tasks 支持 snapshotId、stage 查询参数，与 projectId �
 
 补证容量拒绝报告可含candidateConstraint：code=NATIVE_TRUSTED_GATE_LIMIT、maximumCases、retainedCases、requiredCases。该报告的候选未执行，不含伪造参考观察；阶段以TEST_CANDIDATE_REJECTED结束，通过原同输入恢复入口生成新候选。旧引擎指纹的暂停任务仍不可跨指纹恢复。
 
+## 模块预览与项目确认
+
+目录项目通过 repository-analyses 的 revision=WORKTREE 冻结本地目录，返回 directory:SHA256 版本、directorySnapshot 概要及 inventory 文件清单；projects 使用该返回版本保存输入，不能把WORKTREE留作动态执行引用。原分支、标签和提交参数保留 Git 语义。DIRECTORY_* 输入、超限或损坏错误返回 422，SOURCE_ACCESS_DENIED 返回 403。
+
+分析响应包含 `moduleDiscovery`，字段为 `schemaVersion`（`module-discovery-v1`）、`strategy`（`same-path-stem-v1`）及 `previewRef`。模块范围仍从响应的 `modules` 读取。保存时将 `previewRef.artifactId` 作为 `modulePreviewId`，并传入分析返回的 `commit` 作为 `revision`，同时提供 `moduleIds` 或 `moduleDefinitions`。此流程适用于 Git 和冻结目录。
+
+预览引用失效或源码清单不匹配时返回 409 `PROJECT_MODULE_PREVIEW_CONFLICT`。格式错误的标识、未固定的 revision 或缺少显式模块范围返回 422 `PROJECT_MODULE_PREVIEW_INVALID`。原有调用可省略 `modulePreviewId`。相同模块、源码和构建配置沿用相同项目快照，保存不启动知识生成。
+
 POST /api/v1/projects 新增可选 moduleDefinitions，形如 `[{moduleId:"parser",directories:["src/parser"]}]`，与 moduleIds 互斥。目录相对固定仓库根目录，`.` 表示根目录；拒绝绝对路径、父目录跳转、空范围、重复名称和不存在的目录。自定义模块从固定清单递归选择源码，测试文件仅保留路径、不作为生成源码。首批执行仍限定 C/C++ 单一实现语言，模块名称与目录定义进入不可变快照身份；不提供此字段时保留旧输入身份及行为。
 
 ## 模块批次接口
@@ -227,7 +235,5 @@ POST /api/v1/projects 新增可选 moduleDefinitions，形如 `[{moduleId:"parse
 批次列表补充 verified、evaluatedVersionCount、evaluatedVersionIds 和 metadataError，用于前台筛选。已验证要求末轮流程成功并具有发布记录，不能仅以某个节点成功代替。流程详情补充按 taskId 分组的 events 与 timings；startedAt 来自首个 STARTED 事件，completedAt 来自终态事件，正在运行时不复用历史失败时间。
 
 POST /api/v1/workbench-batches 可选 execution：`{schemaVersion:"module-execution-v1",scope:{entryPath?,astFilter?,symbols?},materialIds:[],fixedSuite?:{schemaVersion:"native-cases-v1",cases:[]}}`。整个执行配置最多256KiB，固定集1到64例，材料最多32个且必须已存在；范围入口必须属于当前模块。非法配置返回BATCH_EXECUTION_INVALID/422，材料不存在为404。配置参与幂等性且所有轮次复用，不能通过恢复改写。列表返回executionSummary（scope、materialIds、fixedCaseCount），不重复传输固定用例正文；GET单批次详情保留完整冻结配置，用于按需下载。
-
-目录项目通过 repository-analyses 的 revision=WORKTREE 冻结本地目录，返回 directory:SHA256 版本、directorySnapshot 概要及 inventory 文件清单；projects 使用该返回版本保存输入，不能把WORKTREE留作动态执行引用。原分支/标签/提交参数保留Git语义。DIRECTORY_* 输入、超限或损坏错误返回422，SOURCE_ACCESS_DENIED仍为403；不暴露任意目录内容。
 
 旧检查点缺失、损坏或无法验证进程身份时，删除维护检查返回409与DELETION_CHECKPOINT_OWNER_UNKNOWN，retryable为false，中文提示需要核实旧执行者。它不同于可重试的RUNTIME_OPERATIONS_ACTIVE；不得自动填补owner、覆盖检查点或以终态批次跳过保护。
