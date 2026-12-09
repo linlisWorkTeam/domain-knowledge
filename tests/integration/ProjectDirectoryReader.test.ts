@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ProjectDirectoryReader } from '../../src/infrastructure/source/ProjectDirectoryReader.ts';
 import { LocalCasArtifactStore } from '../../src/infrastructure/sqlite/SqliteCas.ts';
+import { createComposition } from '../../src/interfaces/runner/Composition.ts';
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'directory-snapshot-test-'));
   const source = join(root, 'source'), runtime = join(root, 'runtime');
@@ -69,4 +70,29 @@ test('concurrent content changes cannot silently enter a saved directory snapsho
     };
     await assert.rejects(f.reader.analyze(f.source, 'WORKTREE'), /DIRECTORY_SOURCE_CHANGED/);
   } finally { rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('a module preview can confirm its original frozen directory after edits and restart', async () => {
+  const f = fixture();
+  let composition = createComposition({ runtimeDir: f.runtime });
+  try {
+    const first = await composition.apps.repositoryAnalysis.preview(f.source, 'WORKTREE');
+    writeFileSync(join(f.source, 'core', 'parse.c'), 'int parse(void) { return 2; }');
+    const second = await composition.apps.repositoryAnalysis.preview(f.source, 'WORKTREE');
+    assert.notEqual(second.moduleDiscovery.previewRef.artifactId, first.moduleDiscovery.previewRef.artifactId);
+    await composition.close();
+    composition = createComposition({ runtimeDir: f.runtime });
+    const input = { directory: f.source, revision: first.commit, modulePreviewId: first.moduleDiscovery.previewRef.artifactId,
+      moduleDefinitions: [{ moduleId: 'parser-core', directories: ['core'] }] };
+    await assert.rejects(composition.apps.workbenchProjects.create({ ...input, revision: second.commit }), /PROJECT_MODULE_PREVIEW_CONFLICT/);
+    const project = await composition.apps.workbenchProjects.create(input);
+    assert.equal(project.commit, first.commit);
+    assert.deepEqual(project.modules.map(module => [module.moduleId, module.sourcePaths]), [['parser-core', ['core/parse.c']]]);
+    const [source] = project.sourceFiles;
+    assert.ok(source);
+    assert.equal(Buffer.from(await composition.artifacts.get(source.ref)).toString(), 'int parse(void) { return 1; }');
+  } finally {
+    await composition.close();
+    rmSync(f.root, { recursive: true, force: true });
+  }
 });

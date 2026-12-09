@@ -23,6 +23,10 @@ Domain 按领域功能组织：agents、workflow、evaluation、association、kn
 | Domain | 角色步骤、跨角色业务流转、实体状态和 Gate 判定 | 业务结果、待保存正文、领域判定 |
 | Infrastructure | SDK、网络、模型会话、图引擎、数据库和外部进程 | 满足端口的技术执行结果 |
 
+## 项目接入与模块发现
+
+仓库分析固定 Git 提交或本地目录版本，并将文件清单写入 CAS。模块发现基于该清单给出可确认的文件范围。可选的 C/C++ 依赖策略通过基础设施端口读取固定源码，应用层把候选、依赖证据和策略版本绑定到预览。项目创建校验所选模块与预览，随后固定源码正文、模块范围和构建参数。工作台五阶段从项目快照开始。源码分组依据属于仓库分析，知识卡片与外部材料的关系由 Association 建立。详见[模块预览](../domainFunction/sourceScan/SourceScan.md#模块预览)。
+
 ## 运行与事实
 
 `FlywheelRun` 表达业务生命周期；LangGraph executionStatus 表达执行器进展，两者共享 runId 但不能互相覆盖。Registry 保存业务事件和节点投影，checkpoint 保存引擎恢复信息，Console 不读取引擎私有表。
