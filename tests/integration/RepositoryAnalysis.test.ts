@@ -241,8 +241,9 @@ test('dependency preview confirms the exact grouped Git scope and rejects the wr
     const merged = preview.modules.find((module: { moduleId: string }) => module.moduleId === 'parser');
     assert.deepEqual(merged.sourcePaths, ['core/dep.c', 'core/dep.h', 'parser.c', 'parser.h']);
     assert.ok(!preview.modules.some((module: { moduleId: string }) => module.moduleId === 'core/dep'));
-    assert.deepEqual(preview.modules.filter((module: { moduleId: string }) => ['convert', 'ignored', 'other'].includes(module.moduleId)),
-      defaultPreview.modules.filter((module: { moduleId: string }) => ['convert', 'ignored', 'other'].includes(module.moduleId)));
+    assert.deepEqual(preview.modules.filter((module: { moduleId: string }) => ['ignored', 'other'].includes(module.moduleId)),
+      defaultPreview.modules.filter((module: { moduleId: string }) => ['ignored', 'other'].includes(module.moduleId)));
+    assert.deepEqual(preview.modules.find((item: { moduleId: string }) => item.moduleId === 'convert').supportHeaderPaths, ['parser.h']);
     writeFileSync(join(fixture.root, 'parser.c'), 'int unrelated_edit(void);\n');
     const repeated = await (await post('repository-analyses', graphInput)).json();
     assert.deepEqual(repeated.moduleDiscovery, preview.moduleDiscovery);

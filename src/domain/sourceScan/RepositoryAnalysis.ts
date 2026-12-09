@@ -9,7 +9,7 @@ export interface RepositoryFile {
   kind: 'source' | 'test' | 'build' | 'example';
 }
 export interface RepositoryModule {
-  moduleId: string; language: SourceLanguage; sourcePaths: string[]; testPaths: string[];
+  moduleId: string; language: SourceLanguage; sourcePaths: string[]; supportHeaderPaths?: string[]; testPaths: string[];
   selectedByDefault: boolean; reasons: string[];
 }
 export interface RepositoryBuildCandidate {

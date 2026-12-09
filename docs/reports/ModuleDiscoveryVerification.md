@@ -83,3 +83,7 @@ PY
 | TinyXML2 11.0.0 | 3 → 1 | 2 → 0 | `g++ -std=c++17 -fsyntax-only tinyxml2.cpp` 在两种快照中都返回 0。实验候选还包含测试文件和示例。 |
 
 对照记录了固定源码上的分组、候选快照和单文件语法结果。整体构建、原生评测及发布门禁需要独立验收。公开仓固定提交、父提交及候选复现结果见 [OpenSpec 公开仓验证](../../openspec/changes/archive/2026-12-08-add-include-graph-module-discovery/design.md#公开仓验证)。
+
+### 传递头文件修复复测
+
+在上述固定 Git 版本上，通过应用服务预览图候选、按预览摘要创建单模块快照，并用发布校验函数核对快照和候选清单。将 CAS 中的快照文件导出到独立目录后，zlib 的 deflate 快照以支持头文件带入 zconf.h、zlib.h 和 zutil.h，gcc -std=c11 -fsyntax-only deflate.c 返回 0。TinyXML2 的 tinyxml2.cpp 使用 g++ -std=c++17 -fsyntax-only 返回 0。此次检查覆盖材料准备与单文件语法；未运行模型生成或发布。

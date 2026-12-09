@@ -112,7 +112,24 @@ export class IncludeGraphDiscovery implements RepositoryDependencyDiscovery {
         edges.push({ fromPath: path, toPath: target });
       }
     }
-    const grouped = clusterModules(candidates, edges, owners);
+    const grouped = clusterModules(candidates, edges, owners).map(module => ({ ...module }));
+    // Preserve ownership while providing transitive local headers for compilation.
+    const includes = new Map<string, string[]>();
+    for (const { fromPath, toPath } of edges) {
+      if (!/\.(?:h|hpp|hh|hxx|inc|inl)$/i.test(toPath)) continue;
+      const targets = includes.get(fromPath) ?? [];
+      targets.push(toPath);
+      includes.set(fromPath, targets);
+    }
+    for (const module of grouped) {
+      const owned = new Set(module.sourcePaths);
+      const reachable = new Set(owned);
+      for (const path of reachable) {
+        for (const target of includes.get(path) ?? []) reachable.add(target);
+      }
+      const headers = [...reachable].filter(path => !owned.has(path)).sort(compare);
+      if (headers.length) module.supportHeaderPaths = headers;
+    }
     const modules = [...grouped, ...report.modules.filter(module => !eligible(module))]
       .sort((left, right) => compare(left.moduleId, right.moduleId));
     const groupedOwners = fileOwners(grouped);

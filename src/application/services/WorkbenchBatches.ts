@@ -50,7 +50,7 @@ export class WorkbenchBatches {
     const selected = this.projects.save(createProjectSnapshot({ ...source, modules: [module],
       ...(project.moduleDefinitions ? { moduleDefinitions: project.moduleDefinitions.filter(item => item.moduleId === module.moduleId) } : {}),
       ...(project.moduleBuilds && Object.hasOwn(project.moduleBuilds, module.moduleId) ? { moduleBuilds: { [module.moduleId]: project.moduleBuilds[module.moduleId] } } : {}),
-      sourceFiles: project.sourceFiles.filter(file => file.kind === 'build' || module.sourcePaths.includes(file.path)),
+      sourceFiles: project.sourceFiles.filter(file => file.kind === 'build' || module.sourcePaths.includes(file.path) || module.supportHeaderPaths?.includes(file.path)),
     }, this.clock()));
     const batch = this.store.create({ projectId: selected.projectId, snapshotId: selected.snapshotId, moduleId: module.moduleId, schedule: batchSchedule(input.schedule), ...(execution ? { execution } : {}) }, commandId, this.clock());
     this.tick(); return batch;

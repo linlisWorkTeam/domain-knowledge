@@ -68,3 +68,10 @@ The system SHALL bind the selected strategy and proposed file groups to the prev
 #### Scenario: Review graph evidence in the Console
 - **WHEN** a user selects the experimental strategy and previews a source directory
 - **THEN** the Console shows the candidate counts and dependency observations, including resolved targets in other candidates, and submits the strategy together with the preview when saving
+
+### Requirement: 冻结编译依赖
+实验策略 MUST 把可解析的跨模块传递头文件单独保存在 supportHeaderPaths，随项目与模块批次冻结。归属和代码生成写入范围由 sourcePaths 决定。
+
+#### Scenario: 模块依赖其他候选的头文件
+- **WHEN** 用户确认图策略候选
+- **THEN** 编译可读取固定版本的依赖头文件，发布核对该策略生成的候选清单。

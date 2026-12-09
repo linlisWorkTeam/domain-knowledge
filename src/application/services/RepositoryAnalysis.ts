@@ -10,7 +10,7 @@ import { DEFAULT_MODULE_DISCOVERY_STRATEGY, type RepositoryAnalysis } from '../.
 import { INCLUDE_GRAPH_STRATEGY, type ModuleDiscoveryStrategy } from '../../domain/sourceScan/ModuleDiscovery.ts';
 
 const json = 'application/json';
-type FixedReport = RepositoryAnalysis & { manifestRef: ArtifactRef };
+type FixedReport = RepositoryAnalysis & { manifestRef: ArtifactRef; inspectedAt: string };
 
 export class RepositoryAnalysisService {
   constructor(analyzer: RepositoryAnalyzer, artifacts: ArtifactStore, dependencyDiscovery: RepositoryDependencyDiscovery) {
@@ -41,7 +41,10 @@ export class RepositoryAnalysisService {
     if (previewId !== expected.artifactId || !await this.artifacts.verify(expected)) {
       throw new Error('PROJECT_MODULE_PREVIEW_CONFLICT');
     }
-    return plan.modules;
+    if (strategy === DEFAULT_MODULE_DISCOVERY_STRATEGY) return { modules: plan.modules, manifestRef: report.manifestRef };
+    const { tools, resources, warnings, requestedRevision, manifestRef, inspectedAt, ...manifest } = report;
+    const frozen = { ...manifest, modules: plan.modules, sourceManifestRef: manifestRef, previewId };
+    return { modules: plan.modules, manifestRef: await this.artifacts.put(Buffer.from(JSON.stringify(frozen)), json) };
   }
 
   private async plan(report: FixedReport, strategy: ModuleDiscoveryStrategy, signal?: AbortSignal) {

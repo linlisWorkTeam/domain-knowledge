@@ -41,12 +41,12 @@ export class WorkbenchProjects {
     const build = buildConstraints(request.build);
     const strategy = moduleDiscoveryStrategy(request.moduleStrategy);
     const report = await this.analysis.analyze(request.directory, request.revision, signal);
-    const candidates = request.modulePreviewId === undefined ? report.modules
+    const candidates = request.modulePreviewId === undefined ? { modules: report.modules, manifestRef: report.manifestRef }
       : await this.analysis.verifyPreview(report, request.modulePreviewId, strategy, signal);
     const custom = request.moduleDefinitions === undefined ? undefined : defineProjectModules(report, request.moduleDefinitions);
-    const modules = custom?.modules ?? selectProjectModules({ ...report, modules: candidates }, request.moduleIds);
+    const modules = custom?.modules ?? selectProjectModules({ ...report, modules: candidates.modules }, request.moduleIds);
     const moduleBuilds = projectModuleBuilds(request.moduleBuilds, modules, build);
-    const paths = [...new Set([...modules.flatMap((module) => module.sourcePaths), ...report.files.filter((file) => file.kind === 'build').map((file) => file.path)])].sort();
+    const paths = [...new Set([...modules.flatMap((module) => [...module.sourcePaths, ...(module.supportHeaderPaths ?? [])]), ...report.files.filter((file) => file.kind === 'build').map((file) => file.path)])].sort();
     const files = await this.reader.readFiles(report.directory, report.commit, paths, signal);
     const sourceFiles: ProjectSource[] = [];
     for (const file of files) {
@@ -59,6 +59,6 @@ export class WorkbenchProjects {
     if (files.length !== paths.length) throw new Error('PROJECT_SOURCE_INCOMPLETE');
     signal?.throwIfAborted();
     return this.store.save(createProjectSnapshot({ repositoryId: report.repositoryId, directory: report.directory,
-      commit: report.commit, sourceDigest: report.sourceDigest, manifestRef: report.manifestRef, modules, ...(custom ? { moduleDefinitions: custom.definitions } : {}), build, ...(moduleBuilds ? { moduleBuilds } : {}), sourceFiles }, new Date().toISOString()));
+      commit: report.commit, sourceDigest: report.sourceDigest, manifestRef: custom ? report.manifestRef : candidates.manifestRef, modules, ...(custom ? { moduleDefinitions: custom.definitions } : {}), build, ...(moduleBuilds ? { moduleBuilds } : {}), sourceFiles }, new Date().toISOString()));
   }
 }
