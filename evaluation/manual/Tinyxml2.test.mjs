@@ -17,6 +17,12 @@ test('blind scorer does not award malformed answers or unsubstantiated citations
     { path:'tinyxml2.cpp', start:599, end:611 }, { path:'tinyxml2.cpp', start:624, end:646 },
   ] };
   assert.equal(blindScore(good,oracle).correct,true);
+  assert.equal(blindScore({ ...good, sources: [...good.sources].reverse() },oracle).correct,true);
+  const both = { path:'tinyxml2.cpp', start:599, end:646 };
+  for (const sources of [[both], [both, { ...both }], [both, good.sources[1]], [good.sources[0], good.sources[0]]]) {
+    assert.equal(blindScore({ ...good, sources },oracle).correct,false);
+  }
+  assert.equal(blindScore({ ...good, results: { 0: good.results[0], length: 1 } },oracle).correct,false);
   assert.equal(blindScore({ ...good,sources:{} },oracle).correct,false);
   assert.equal(blindScore({ ...good,results:[{ok:false,value:false}] },oracle).correct,false);
   assert.equal(blindScore(null,oracle).correct,false);

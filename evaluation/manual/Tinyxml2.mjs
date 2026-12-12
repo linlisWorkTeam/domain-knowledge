@@ -92,7 +92,7 @@ if (import.meta.main) {
     const output = await main(process.argv.slice(2));
     console.log(typeof output === 'string' ? output : JSON.stringify(output, null, 2));
   } catch (error) {
-    const reason = /^[A-Z][A-Z0-9_]{2,80}(?::|$)/.exec(error.message)?.[0]?.replace(/:$/, '') ?? 'MANUAL_RUN_FAILED';
+    const reason = /^[A-Z][A-Z0-9_]{2,80}(?=:|\r?\n|$)/.exec(error.message)?.[0] ?? 'MANUAL_RUN_FAILED';
     console.error(JSON.stringify({ reason, consultLocalAudit: true }));
     process.exitCode = 1;
   }

@@ -51,12 +51,19 @@ export function verifier(sourceDir, source) {
   } finally { rmSync(ref, { recursive: true, force: true }); }
 }
 export function blindScore(answer, oracle) {
-  const matching = oracle.rows.map(({ ok, value }, i) => answer?.results?.[i]?.ok === ok && answer.results[i].value === value);
+  const results = Array.isArray(answer?.results) ? answer.results : [];
+  const matching = oracle.rows.map(({ ok, value }, i) => results[i]?.ok === ok && results[i].value === value);
   const sources = Array.isArray(answer?.sources) ? answer.sources : [];
-  const citations = oracle.locators.map(([from,through]) => sources.some(ref => ref?.path === task.sourcePath &&
-    Number.isSafeInteger(ref.start) && Number.isSafeInteger(ref.end) && ref.start >= 580 && ref.end <= 650 &&
-    ref.start <= from && ref.end >= through));
-  return { correct: matching.every(Boolean) && citations.every(Boolean) && answer?.results?.length === matching.length,
+  // A citation spanning both functions does not identify either one independently.
+  const cited = new Set();
+  for (const ref of sources) {
+    if (ref?.path !== task.sourcePath || !Number.isSafeInteger(ref.start) || !Number.isSafeInteger(ref.end)
+      || ref.start < 580 || ref.end > 650) continue;
+    const covered = oracle.locators.filter(([from, through]) => ref.start <= from && ref.end >= through);
+    if (covered.length === 1) cited.add(covered[0]);
+  }
+  const citations = oracle.locators.map(range => cited.has(range));
+  return { correct: matching.every(Boolean) && citations.every(Boolean) && results.length === matching.length,
     casesPassed: matching.filter(Boolean).length, cases: matching.length, citations };
 }
 export async function runPair({ source: sourceDir, generated, lab, out }) {
