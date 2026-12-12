@@ -18,7 +18,7 @@ export function assertProjectPublication(snapshot: WorkbenchProjectSnapshot, man
     const original = manifest.modules.find(item => item.moduleId === module.moduleId);
     if (!original || canonicalJson(original) !== canonicalJson(module)) throw new Error('PUBLICATION_PROJECT_MODULE_CHANGED');
   }
-  const paths = [...new Set([...snapshot.modules.flatMap(module => module.sourcePaths), ...manifest.files.filter(file => file.kind === 'build').map(file => file.path)])].sort();
+  const paths = [...new Set([...snapshot.modules.flatMap(module => [...module.sourcePaths, ...(module.supportHeaderPaths ?? [])]), ...manifest.files.filter(file => file.kind === 'build').map(file => file.path)])].sort();
   if (!paths.length || new Set(snapshot.sourceFiles.map(file => file.path)).size !== snapshot.sourceFiles.length
     || canonicalJson(snapshot.sourceFiles.map(file => file.path).sort()) !== canonicalJson(paths)) throw new Error('PUBLICATION_PROJECT_FILES_CHANGED');
   for (const file of snapshot.sourceFiles) {

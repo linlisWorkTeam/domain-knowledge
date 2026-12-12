@@ -89,7 +89,7 @@ v0.2.0 是独立的历史发行成果，不重写该版本。其 markdownLite �
 | 模型接入 | DSH 原生 SDK、受控 Fixture、OpenCode Go 环境配置已实现 | 公司 CLI 真实协议未验收 |
 | 评测与发布 | 候选参考校验、同源固定测试、外部逐入口监督、确定性 Gate、幂等发布和审计已实现 | 通用 oracle 质量扩展、C++ 插件、完整敌对代码沙箱和自动历史最优回退未实现 |
 | 查询与关联 | 现有查询、血缘、Diff、来源和关联领域能力 | SearchAgent 直接检索链仍为 Planned |
-| 资源模块 | SourceScan、Workspace、legacyOkf 已归入 Domain | 保留既有文件系统、Git 和 YAML 依赖 |
+| 资源模块 | SourceScan、Workspace、legacyOkf 已归入 Domain。仓库分析支持固定版本的模块预览和工作台确认 | 可选 C/C++ 引用图分组已接通。符号级调用图待开发 |
 | 文档组织 | 设计集中 docs/specs，按代码模块重写；4+1 视图集中一份 | 旧规范目录、独立 security 章节与重复任务模板已移除 |
 
 

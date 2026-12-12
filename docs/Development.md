@@ -26,6 +26,10 @@ SPDX-License-Identifier: MIT
 
 开始任务前按 AGENTS.md 阅读最新交接、核对 Git 状态并保留已有工作。角色修改示例和独立命令见 [AgentDevelopment](AgentDevelopment.md)，模型配置见 [Runtime](Runtime.md)。
 
+## OpenSpec 变更
+
+采用 OpenSpec 的变更在 `openspec/changes/<change-id>/` 写提案、设计、增量规范和任务。实施后按任务验证，运行 `openspec validate <change-id> --strict`，再归档并同步能力规范。稳定行为可以从 `openspec/specs/` 查看。工程分层和操作说明仍在现有模块设计与指南更新。
+
 ## 实施步骤
 
 1. 明确触发场景、期望结果和失败行为，在现有模块设计中更新对应段落。
