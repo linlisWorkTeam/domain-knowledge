@@ -150,7 +150,7 @@ SPDX-License-Identifier: MIT
 | NFR-005 | AC-ARCH-001 | Implemented | `src/domain` + `src/application/ports` | `tests/contract/Architecture.test.ts` |
 | NFR-006 | AC-SCHEMA-001 | Partial | `docs/specs/schemas` + `src/infrastructure/agentAdapters/contracts` + `src/infrastructure/sqlite/SqliteCas.ts` | `scripts/ValidateContracts.ts` + `tests/contract/SpecValidator.test.ts` + `tests/integration/AgentContracts.test.ts` |
 | NFR-007 | AC-LANG-002 | Planned | — | — |
-| NFR-008 | AC-EVAL-003 | Implemented | `src/domain/Domain.ts` + `src/infrastructure/evaluation/project/TrustedProjectEvaluator.ts` | `tests/acceptance/RealSourceFlow.test.ts` |
+| NFR-008 | AC-EVAL-003 | Implemented | `src/domain/Domain.ts` + `src/infrastructure/evaluation/project/TrustedProjectEvaluator.ts` + `evaluation/manual/blind/Seal.mjs` | `tests/acceptance/RealSourceFlow.test.ts` + `evaluation/manual/blind/Blind.test.mjs` |
 | NFR-009 | AC-SEC-003 | Partial | `src/infrastructure/agentAdapters/deepSeekHarness` + `src/infrastructure/agentAdapters/companyCodeAgent` + `src/interfaces/runner/DemoReport.ts` | `tests/integration/DeepseekHarnessAgent.test.ts` + `tests/integration/CompanyCodeagentCli.test.ts` + `tests/integration/DemoReport.test.ts` |
 | NFR-010 | AC-FLOW-004 | Planned | — | — |
 | NFR-011 | AC-E2E-001 | Implemented | `src/application/services/ProjectFlow.ts` + `src/infrastructure/sqlite/SqliteCas.ts` | `tests/acceptance/RealSourceFlow.test.ts` |

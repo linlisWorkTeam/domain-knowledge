@@ -71,4 +71,3 @@ export function publicPlan(directory) {
 }
 
 if (import.meta.main) console.log(hash(publicPlan(process.argv[2])));
-

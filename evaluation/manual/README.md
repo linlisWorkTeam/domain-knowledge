@@ -1,6 +1,6 @@
 # TinyXML2 手动验收（Linux / WSL2）
 
-本目录有两种不同的手动实验。WorkPanel 用原生 Codex。另一个入口直接调用 [OpenCode Go](https://opencode.ai/docs/console/go/)，用于 DeepSeek V4.1 Flash，两者的时间和用量分开报告。
+本目录有两种执行路径。WorkPanel 用原生 Codex。另一条直接调用 [OpenCode Go](https://opencode.ai/docs/console/go/)，用于 DeepSeek V4.1 Flash，两者的时间和用量分开报告。单题 A/B 和[隐藏迁移消融](#隐藏迁移消融)各有独立协议。
 
 ## WorkPanel 与 Codex
 
@@ -74,3 +74,44 @@ NODE_USE_ENV_PROXY=0 node evaluation/manual/Tinyxml2.mjs --native-run --tinyxml2
 - 两组各用独立对话历史，按 A、B 顺序提交相同题面、源码和只读工具定义。每组限时 120 秒，最多查阅一次，只有 B 主动查阅才收到卡片。每组最多两次 HTTP 请求。没有自动重试或备用模型。
 - `summary.json` 记录 API 墙钟时间、工具请求、实际打开、分次用量及累计用量，不包含 WorkPanel 排队或 TaskRun 时间。未知用量为 null。32,000 token 是事后比较阈值。六项布尔结果与两处独立代码引用均正确且两组都在预算内，才比较开销。单题不证明普遍收益。
 - 保留本地脱敏摘要。失败先检查目录内的阶段记录，不要把原始输出、运行数据库或密钥提交到仓库。
+
+## 隐藏迁移消融
+
+先读[预登记协议](blind/Protocol.md)。在 Node 24 上运行 `node --test evaluation/manual/blind/Blind.test.mjs` 不访问服务。未明确加 `--run` 不消耗模型。交接材料仅存放在批准的实验目录内，复验已经公开的题库不能作下一次盲测。
+
+### 出题与封存
+
+1. 实验组织者先封存公开材料。私有目录 `$PRIVATE` 放上游 Git 原始字节的 tinyxml2.cpp 和 tinyxml2.h、已核对摘要的 Tinyxml2Card.md 和 External.md，以及旧开发集 Sets.json。三份历史材料由实验归档提供，不能用新生成文件替代。运行 `node evaluation/manual/blind/Public.mjs "$PRIVATE"`，核对协议中的公开摘要。
+2. 给隔离出题者的材料限于固定上游、接口、输入域和数据格式。Families.json 为数组，每个元素包含英文小驼峰 name、带行号区间的 source、说明来源的 basis 和字符串数组的数组 axes。每族用片段的笛卡尔积产生 40 至 3,000 个非空串，全池至多 15,000 个，不得重复。每族过滤后至少保留一项。出题者不得获得旧题、实验材料或组别结果。单独复核依据，保存被拒整版及原因。
+3. 在 Origin.json 记录 commit、planSha、setterSha、author、isolation 和 priorAccess。后者必须为 false，摘要按 Node `JSON.stringify` 的 UTF-8 字节取 SHA-256，字段顺序保留。声明和文件摘要不能验证人员身份，需另审隔离记录。下列第一步生成 Lock.json，先独立记录输出摘要，再执行一次抽取。不要将预期值、候选或种子发给模型。
+
+```sh
+B=evaluation/manual/blind
+node "$B/Seal.mjs" lock "$PRIVATE"
+# 公开 Lock 摘要后，将其填入 LOCK_SHA
+node "$B/Seal.mjs" draw "$PRIVATE" "$LOCK_SHA"
+node "$B/Seal.mjs" verify "$PRIVATE" "$TICKET_SHA"
+```
+
+判分机使用 g++ 或 Windows 的 VS x64 Native Tools 命令环境。每次复核都在新目录重新编译上游及 Reference.cpp。Draw.json 一次写入，Seal.json 包含来源锁、双初值结果和反证。任何错误实现通过全套即停止。只有预检通过后才有 Ticket.json，单独记录其摘要 TICKET_SHA。此机制防范误用和可复核的篡改，无法排除控制全部机器的人伪造回执。
+
+### 请求与验收
+
+独立 Linux 请求环境只复制 `manual/Tinyxml2Inputs.mjs`、`manual/blind/Public.mjs`、`manual/blind/Run.mjs` 并保持相对路径。另建只含上述两个上游文件、两个公开 Markdown 和 Ticket.json 的新目录 `$PUBLIC`。禁止挂载私有目录、原项目或判分器。核对公开目录和独立渠道保存的票据摘要后在 Bash 执行。
+
+```bash
+(
+  set +x
+  read -rs -p 'OpenCode Go key ' go_key || exit 1
+  printf '\n'
+  printf '%s' "$go_key" | node manual/blind/Run.mjs --run "$PUBLIC" "$TICKET_SHA"
+)
+```
+
+独立记录终端输出的 Receipt 摘要。把 answers 目录传回判分机的私有目录。保留所有开始记录、失败和原始回答。全批中断、错绑或篡改均不得补答。以下命令重新核验输入及回执，生成只写一次的 Scores.json。重放时使用没有 Scores.json 的归档副本。
+
+```sh
+node "$B/Score.mjs" "$PRIVATE" "$TICKET_SHA" "$RECEIPT_SHA"
+```
+
+查看 statusCounts、valid 和每份回答的 score.status 后再看分组。无有效回答时不提供因素效应。分类器只解释有序正则及显式输出，不能运行任意脚本。V 是固定练习上的验证工具观测，没有请求隐藏输入的接口。模型会话与本地复算分别留痕，不把这些观察计入 WorkPanel 验收。
