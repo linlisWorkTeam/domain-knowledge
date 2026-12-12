@@ -19,11 +19,11 @@ const task = JSON.parse(readFileSync(new URL(fixtureRoot + 'Tinyxml2Task.json', 
 assert.equal(task.commit, commit);
 const write = (p, data) => writeFileSync(p, data, { mode: 0o600, flag: 'wx' });
 const json = data => JSON.stringify(data, null, 2);
-function frozenInputs(sourceDir, generated) {
+export function frozenInputs(sourceDir, generated, expectedModel) {
   assert.equal(generated.repo, 'leethomason/tinyxml2');
   assert.equal(generated.commit, commit);
   assert.equal(generated.retrieval.total, 1);
-  assert.equal(generated.provider.model, model);
+  assert.equal(generated.provider.model, expectedModel);
   assert.equal(generated.quality, 'ACCEPTED');
   assert.equal(digest(generated.body), generated.bodySha256);
   for (const [path, hash] of Object.entries(generated.inputSha)) assert.equal(digest(fileBytes(sourceDir, path)), hash);
@@ -66,18 +66,21 @@ export function blindScore(answer, oracle) {
   return { correct: matching.every(Boolean) && citations.every(Boolean) && results.length === matching.length,
     casesPassed: matching.filter(Boolean).length, cases: matching.length, citations };
 }
+export function taskPrompt() {
+  return [task.prompt, '输入按顺序：'+JSON.stringify(task.inputs)+'。',
+    '如有必要，可选用 dk.lookup_knowledge。找不到时直接用源码。',
+    '输出严格 JSON：{"results":[{"ok":true,"value":false}],"sources":[{"path":"tinyxml2.cpp","start":1,"end":2}]}。',
+    '每个输入一个 results，两个独立关键代码段各给一个 sources，闭区间，引用覆盖函数声明和关键逻辑。'].join('\n');
+}
 export async function runPair({ source: sourceDir, generated, lab, out }) {
-  const source = frozenInputs(sourceDir, generated);
+  const source = frozenInputs(sourceDir, generated, model);
   const oracle = verifier(sourceDir, source);
   write(join(out,'oracle-result.json'),json(oracle));
   const { caseDir, approvalFile, token, ownerToken, call } = lab;
   write(join(caseDir,'knowledge',generated.bodySha256+'.md'), generated.body);
   const bot = 'api/ohmybot';
   const pairId = randomUUID();
-  const prompt = [task.prompt, '输入按顺序：'+JSON.stringify(task.inputs)+'。',
-    '如有必要，可选用 dk.lookup_knowledge。找不到时直接用源码。',
-    '输出严格 JSON：{"results":[{"ok":true,"value":false}],"sources":[{"path":"tinyxml2.cpp","start":1,"end":2}]}。',
-    '每个输入一个 results，两个独立关键代码段各给一个 sources，闭区间，引用覆盖函数声明和关键逻辑。'].join('\n');
+  const prompt = taskPrompt();
   const fixtures = [];
   const results = [];
   // Both requests and all inputs are frozen before either native invocation.

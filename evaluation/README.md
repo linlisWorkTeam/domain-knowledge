@@ -61,6 +61,17 @@ c++ -std=c++17 -I"$TINYXML2_CHECKOUT" evaluation/behavior/fixtures/tinyxml2/Tiny
 /tmp/dk-tinyxml2-oracle '0junk' '-2' 'TrUe' 'TRUE' 'false ' 'False'
 ```
 
-首位表示返回成功，第二位表示调用后输出值（初始 true）。此探针只用于经审查的固定源码，不是任意或敌对代码的沙箱。真实生成未得到可信产物，尚未进行真实模型 A/B，未建立收益。正式验证必须隔离题目/裁判与生成器，不向生成器提供答案。若在正常可写的 Linux 或 WSL2 环境继续实测，先做[无模型预检及手动用量确认](manual/README.md)。
+首位表示返回成功，第二位表示调用后输出值（初始 true）。此探针只用于经审查的固定源码，不是任意或敌对代码的沙箱。已完成一次独立的 OpenCode Go API 配对，WorkPanel 原生 Codex 配对尚未完成。正式验证必须隔离题目/裁判与生成器，不向生成器提供答案。若在正常可写的 Linux 或 WSL2 环境继续实测，先做[无模型预检及手动用量确认](manual/README.md)。
 
-**English summary.** This isolated evaluation prototype reports document checks separately from task outcomes. WorkPanel tests use a local fixture, not model inference. TinyXML2 has a reproducible C++ reference probe; no real A/B trial or benefit claim is included.
+### DeepSeek V4.1 Flash 单题记录
+
+[独立 API 入口](manual/README.md#opencode-go-与-deepseek-v41-flash) 在 TinyXML2 提交 `8224e42` 上用 GENERATE 生成一张卡片，通过候选质量检查并完成 INDEX。两组首轮请求体摘要相同，均调用了一次可选查询。A 无匹配，B 读取了索引卡片。这次实验没有经过 WorkPanel TaskRun。
+
+| 组别 | 正确输入 | 独立引用 | 输入 token | 输出 token | 两轮请求总耗时 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A 无卡片 | 3/6 | 0/2 | 55,142 | 114 | 9.065 秒 |
+| B 可查卡片 | 4/6 | 0/2 | 58,121 | 114 | 10.055 秒 |
+
+两组都未通过完整任务，且都超过每组 32,000 token 的事后比较阈值。一次查询后需再次提交源码，单次首轮输入已达 27,685 token。此结果不能证明节省时间或用量，也不能证明普遍收益。制卡另用 112,721 个输入 token 和 3,754 个输出 token。上述数字只计成功返回用量的请求。
+
+**English summary.** This isolated evaluation prototype reports document checks separately from task outcomes. The WorkPanel tests use local fixtures. A separate DeepSeek V4.1 Flash API trial ran against the TinyXML2 C++ reference. Neither arm passed the full task or stayed within budget.

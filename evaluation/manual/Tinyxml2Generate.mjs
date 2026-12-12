@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { commit, model, digest, fileBytes, inputSha, allowedEnvironment } from './Tinyxml2Inputs.mjs';
 import { createComposition } from '../../src/interfaces/runner/Composition.ts';
 import { materialModelExecution } from '../../src/infrastructure/agentAdapters/MaterialModelExecution.ts';
@@ -102,15 +102,31 @@ function createCodexProvider(cli, runtime, onUsage) {
 }
 
 export async function generateTinyxml2(sourceDir, runtime, cli) {
+  return generateCard(sourceDir, runtime, 'codex-native-lab', model, onUsage => createCodexProvider(cli, runtime, onUsage));
+}
+
+export async function generateCard(sourceDir, runtime, kind, modelName, createProvider) {
   for (const [file, expected] of Object.entries(inputSha)) assert.equal(digest(fileBytes(sourceDir, file)), expected);
-  process.env.WP_KNOWLEDGE_DIRECTORY_ROOTS = sourceDir;
-  const comp = createComposition({ runtimeDir: runtime, agentProviderMode: 'fixture' });
+  const knowledge = join(runtime, 'knowledge');
+  mkdirSync(knowledge, { mode: 0o700 });
+  const saved = { WP_KNOWLEDGE_DIRECTORY_ROOTS: process.env.WP_KNOWLEDGE_DIRECTORY_ROOTS,
+    WP_KNOWLEDGE_OUTPUT_DIRECTORY: process.env.WP_KNOWLEDGE_OUTPUT_DIRECTORY };
+  let comp;
+  try {
+    process.env.WP_KNOWLEDGE_DIRECTORY_ROOTS = [sourceDir, knowledge].join(delimiter);
+    process.env.WP_KNOWLEDGE_OUTPUT_DIRECTORY = knowledge;
+    comp = createComposition({ runtimeDir: runtime, agentProviderMode: 'fixture' });
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
   const { workbenchStages, workbenchGeneration, workbenchProjects, knowledgeIndex, knowledgeSearch } = comp.apps;
   try {
     const generation = workbenchGeneration.dependencies;
     const base = generation.configuration;
-    const codexProvider = createCodexProvider(cli, runtime, () => {});
-    const provider = { kind: 'codex-native-lab', model, parametersSha256: codexProvider.parameterDigest };
+    const provider = { kind, model: modelName, parametersSha256: createProvider(() => {}).parameterDigest };
     generation.configuration = {
       captureStage: async () => ({ ...(await base.captureStage()), provider }),
       assertStageCompatible: async cfg => {
@@ -120,7 +136,7 @@ export async function generateTinyxml2(sourceDir, runtime, cli) {
     };
     generation.model = (command, configuration, onUsage) => {
       assert.deepEqual(configuration.provider, provider);
-      return materialModelExecution(createCodexProvider(cli, runtime, onUsage), command, join(runtime, 'stage-materials'));
+      return materialModelExecution(createProvider(onUsage), command, join(runtime, 'stage-materials'));
     };
     generation.native = { ...generation.native, publicInterface: async input => {
       assert.equal(input.entryPath, 'tinyxml2.h');
