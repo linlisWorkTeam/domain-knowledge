@@ -1,0 +1,23 @@
+{
+  "moduleId": "reader",
+  "title": "知识阅读器标题与代码块",
+  "description": "定位目录与正文显示差异",
+  "category": "fixture",
+  "tags": [
+    "知识阅读器",
+    "标题",
+    "代码块"
+  ],
+  "metadata": {
+    "cardId": "reader-fixture"
+  },
+  "provenance": [
+    {
+      "path": "web/KnowledgeMarkdown.js",
+      "commit": "517bdf2392a17d6f40afc2c77a8676c78cb64d01",
+      "lines": "16-42",
+      "symbol": "renderKnowledgeMarkdown"
+    }
+  ],
+  "body": "## 适用场景\n\n排查知识阅读器目录与正文显示差异时，请先定位 web/KnowledgeMarkdown.js 的 renderKnowledgeMarkdown。这里说的是控制台阅读器，不是另一个 MarkdownLite 模块。\n\n## 边界\n\n目录记录原始标题级别，正文标题提升一级但不超过 h6。围栏内的标题是代码，不应进入目录。下列固定探针对应一行一级标题、六级标题、以及三反引号内的一行一级标题：\n\n- H1_DOM: h2\n- H6_DOM: h6\n- FENCE_TOC_COUNT: 0\n\n## 验证\n\n在仓库根目录运行 `node --test tests/unit/KnowledgeMarkdown.test.ts`。此测试只覆盖部分示例，修改后要另查边界。"
+}
