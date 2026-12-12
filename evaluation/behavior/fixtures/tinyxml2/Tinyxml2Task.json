@@ -1,0 +1,16 @@
+{
+  "id": "xmlutil-import-bool",
+  "revision": 1,
+  "prompt": "排查 TinyXML2 导入器的兼容性回归。有个改造把 XMLUtil::ToBool 替换成“只接受 true/false 的不区分大小写比较”。下面是六个来自待兼容记录的字符串。判断在此提交，每个调用是否返回成功，以及调用前 *value=true 时调用后的值。定位和引用源代码中决定数值转换与字符串匹配的实际行。",
+  "inputs": [
+    "0junk",
+    "-2",
+    "TrUe",
+    "TRUE",
+    "false ",
+    "False"
+  ],
+  "sourcePath": "tinyxml2.cpp",
+  "repository": "https://github.com/leethomason/tinyxml2",
+  "commit": "8224e427b655b83dae5e2298f1e6919523a78737"
+}
