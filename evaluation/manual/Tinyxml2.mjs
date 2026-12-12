@@ -9,6 +9,7 @@ import { accessSync, constants, mkdirSync, readFileSync, realpathSync, statSync,
 import { join, resolve, isAbsolute } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileBytes, digest, allowedEnvironment } from './Tinyxml2Inputs.mjs';
+import { withWorkPanelLab, workPanelBinary } from './WorkPanelLab.mjs';
 
 const help = `Usage:
   node evaluation/manual/Tinyxml2.mjs --oracle-only --tinyxml2 CHECKOUT
@@ -24,7 +25,7 @@ function prerequisite(program, args, cwd, validate, code) {
 export function doctor({ source, wp, sha, cli }) {
   assert.equal(process.platform, 'linux', 'LINUX_OR_WSL2_REQUIRED');
   assert.match(sha ?? '', /^[a-f0-9]{64}$/, 'WORKPANEL_SHA256_REQUIRED');
-  const native = join(wp, 'src-tauri/target/debug/ohmyworkpanel-server');
+  const native = workPanelBinary(wp);
   assert.equal(digest(readFileSync(native)), sha, 'WORKPANEL_BINARY_DIGEST_MISMATCH');
   assert.ok(statSync(join(wp, 'dist')).isDirectory(), 'WORKPANEL_WEB_BUILD_REQUIRED');
   // The official CLI needs runtime state storage even in ephemeral mode.
@@ -67,21 +68,23 @@ export async function main(argv) {
   const wp = realpathSync(values.workpanel ?? '');
   const sha = values['workpanel-sha256'];
   const preflight = doctor({ source, wp, sha, cli });
-  if (values.doctor) return preflight;
-  assert.ok(values.out, 'NEW_OUTPUT_DIR_REQUIRED');
-  const out = resolve(values.out);
-  // Exclusive creation is also a stop against hidden repeat or accidental reuse.
-  mkdirSync(out, { mode: 0o700 });
-  const runtime = join(out, 'generation');
-  mkdirSync(runtime, { mode: 0o700 });
-  const { generateTinyxml2 } = await import('./Tinyxml2Generate.mjs');
-  const candidate = await generateTinyxml2(source, runtime, cli);
-  // Do not run the oracle until the independent generation is finished.
-  const { runPair } = await import('./Tinyxml2Pair.mjs');
-  const result = await runPair({ source, generated: candidate, wp, sha, cli, out });
-  writeFileSync(join(out, 'summary.json'), JSON.stringify(result, null, 2), { flag: 'wx', mode: 0o600 });
-  if (!result.pairComplete) process.exitCode = 1;
-  return result;
+  if (!values.doctor) assert.ok(values.out, 'NEW_OUTPUT_DIR_REQUIRED');
+  return withWorkPanelLab({ wp, cli }, async lab => {
+    if (values.doctor) return { ...preflight, workPanelLab: 'PASS' };
+    const out = resolve(values.out);
+    // Exclusive creation is also a stop against hidden repeat or accidental reuse.
+    mkdirSync(out, { mode: 0o700 });
+    const runtime = join(out, 'generation');
+    mkdirSync(runtime, { mode: 0o700 });
+    const { generateTinyxml2 } = await import('./Tinyxml2Generate.mjs');
+    const candidate = await generateTinyxml2(source, runtime, cli);
+    // Do not load the task or oracle until the independent generation is finished.
+    const { runPair } = await import('./Tinyxml2Pair.mjs');
+    const result = await runPair({ source, generated: candidate, lab, out });
+    writeFileSync(join(out, 'summary.json'), JSON.stringify(result, null, 2), { flag: 'wx', mode: 0o600 });
+    if (!result.pairComplete) process.exitCode = 1;
+    return result;
+  });
 }
 
 if (import.meta.main) {

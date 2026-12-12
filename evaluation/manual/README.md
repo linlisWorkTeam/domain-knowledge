@@ -40,7 +40,7 @@ NODE_USE_ENV_PROXY=0 node evaluation/manual/Tinyxml2.mjs --doctor --tinyxml2 "$T
   --workpanel "$WORKPANEL" --workpanel-sha256 "$WORKPANEL_SHA256" --codex "$CODEX_ELF"
 ```
 
-Doctor 只验证源码/二进制摘要、已有 ChatGPT 登录状态、目录读写权限和 Linux 基础能力。`PASS` 不证明账号可执行指定模型或 WorkPanel 能通过真实第一条请求。`CODEX_STATE_NOT_WRITABLE` 表示当前 Linux 运行环境不可用；请用本机正常可写安装，不要复制登录文件、转发令牌或改成 API Key。
+Doctor 只验证源码/二进制摘要、已有 ChatGPT 登录状态、目录读写权限和 Linux 基础能力，并在环回地址启动独立 WorkPanel Lab、验证临时身份后关闭，不派发任务。`PASS` 不证明账号可执行指定模型或 WorkPanel 能通过真实第一条请求。`CODEX_STATE_NOT_WRITABLE` 表示当前 Linux 运行环境不可用；请用本机正常可写安装，不要复制登录文件、转发令牌或改成 API Key。
 
 ## 明确愿意使用常规用量后，再手动运行
 
@@ -50,4 +50,4 @@ NODE_USE_ENV_PROXY=0 node evaluation/manual/Tinyxml2.mjs --native-run --tinyxml2
   --workpanel "$WORKPANEL" --workpanel-sha256 "$WORKPANEL_SHA256" --codex "$CODEX_ELF" --out "$OUT"
 ```
 
-首个预检或初始化失败即停止。失败请先看 `generation/generation-codex-audit.jsonl` 的脱敏状态，不要直接重跑。完整配对后看 `summary.json`；原生运行、排队和派发往返分别记录。输出仅本地；不要公开上传数据库、会话、系统环境值或跟踪文件。成功的单个配对只说明这一用例能跑通，不足以证明产品普遍收益。
+首个预检或初始化失败即停止。WorkPanel Lab 在开始消耗模型配额前完成启动和验证；若固定端口 17466 已被占用，请先检查本机服务，不要连接或接管占用者。失败请先看 `generation/generation-codex-audit.jsonl` 的脱敏状态，不要直接重跑。完整配对后看 `summary.json`；原生运行、排队和派发往返分别记录。输出仅本地；不要公开上传数据库、会话、系统环境值或跟踪文件。成功的单个配对只说明这一用例能跑通，不足以证明产品普遍收益。
