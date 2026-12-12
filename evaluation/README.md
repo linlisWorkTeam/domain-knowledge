@@ -61,6 +61,6 @@ c++ -std=c++17 -I"$TINYXML2_CHECKOUT" evaluation/behavior/fixtures/tinyxml2/Tiny
 /tmp/dk-tinyxml2-oracle '0junk' '-2' 'TrUe' 'TRUE' 'false ' 'False'
 ```
 
-首位表示返回成功，第二位表示调用后输出值（初始 true）。此探针只用于经审查的固定源码，不是任意或敌对代码的沙箱。真实生成未得到可信产物，尚未进行真实模型 A/B，未建立收益。正式验证必须隔离题目/裁判与生成器，不向生成器提供答案。
+首位表示返回成功，第二位表示调用后输出值（初始 true）。此探针只用于经审查的固定源码，不是任意或敌对代码的沙箱。真实生成未得到可信产物，尚未进行真实模型 A/B，未建立收益。正式验证必须隔离题目/裁判与生成器，不向生成器提供答案。若在正常可写的 Linux 或 WSL2 环境继续实测，先做[无模型预检及手动用量确认](manual/README.md)。
 
 **English summary.** This isolated evaluation prototype reports document checks separately from task outcomes. WorkPanel tests use a local fixture, not model inference. TinyXML2 has a reproducible C++ reference probe; no real A/B trial or benefit claim is included.
