@@ -119,7 +119,7 @@ SPDX-License-Identifier: MIT
 | KF-SYS-043 | AC-SEARCH-001 | Planned | — | — |
 | KF-SYS-044 | AC-CONFIG-001 | Partial | `src/domain/agents/ProjectAgentConfiguration.ts`、`src/application/services/AutomatedProjectWorkflow.ts` | `tests/integration/TestGenExecution.test.ts`、`tests/integration/RunConfiguration.test.ts` |
 | KF-SYS-045 | AC-CODE-001、AC-CODE-002 | Implemented | `src/domain/agents/codeAgent/CodeAgentContract.ts` | `src/domain/agents/codeAgent/CodeAgent.test.ts`、`tests/acceptance/AutomatedLanggraphFlow.test.ts`、`tests/acceptance/DshConfiguredFlow.test.ts` |
-| KF-SYS-046 | AC-API-011 | Implemented | `src/domain/workbench/GitGenerationScope.ts`、`src/application/services/WorkbenchGeneration.ts`、`src/interfaces/runner/Server.ts`、`web/KnowledgeGeneration.js` | `tests/unit/GitGenerationScope.test.ts`、`tests/integration/WorkbenchGeneration.test.ts` |
+| KF-SYS-046 | AC-API-011 | Implemented | `src/domain/workbench/GitGenerationScope.ts`、`src/application/services/WorkbenchGeneration.ts`、`src/interfaces/runner/Server.ts`、`web/RepositoryAnalysis.js`、`web/KnowledgeGeneration.js` | `tests/unit/GitGenerationScope.test.ts`、`tests/integration/WorkbenchGeneration.test.ts`、`tests/e2e/WorkbenchEntry.spec.ts` |
 | KF-UI-001 | AC-UI-001 | Implemented | `web/App.js` + `src/interfaces/runner/Server.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-002 | AC-UI-002 | Implemented | `web/App.js` + `src/interfaces/runner/ConsoleReadModel.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-003 | AC-UI-003 | Implemented | `src/application/services/AutomatedProjectWorkflow.ts` + `web/App.js` | `tests/acceptance/AutomatedLanggraphFlow.test.ts` + `tests/e2e/Console.spec.ts` |

@@ -4,6 +4,7 @@
  * 文件功能：验证工作台初始任务入口、前置状态及桌面和窄屏布局。
  */
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,7 +29,9 @@ test('project selector owns repository inputs and overview retains historical he
     await expect(page.getByRole('button', { name: '一键执行全部', exact: true })).toHaveCount(0);
     await expect(page.locator('[data-generation-panel]')).toHaveCount(0);
     await expect(page.getByText('分析结果', { exact: true })).toHaveCount(0);
-    await expect(page.locator('[name=repositoryRevision]')).toHaveCount(0);
+    const revision = page.getByLabel('Git 版本（可选）', { exact: true });
+    await expect(revision).toBeEditable();
+    await expect(revision).toHaveValue('');
     expect(instance.composition.apps.workbenchStages.store.list()).toHaveLength(0);
     const input = page.getByLabel('本地代码目录', { exact: true });
     await input.fill('/tmp/example-repository');
@@ -54,6 +57,66 @@ test('project selector owns repository inputs and overview retains historical he
 });
 
 
+test('project inputs only save the Git commit from the current preview', async ({ page }) => {
+  const root = mkdtempSync(join(tmpdir(), 'project-revision-browser-'));
+  const repository = join(root, 'source');
+  mkdirSync(repository);
+  const git = (...args: string[]) => execFileSync('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.test', ...args,
+  ], { cwd: repository, encoding: 'utf8' }).trim();
+  const instance = createKnowledgeServer({ runtimeDir: join(root, 'runtime'), anonymousAccess: true });
+  try {
+    git('init', '-q');
+    writeFileSync(join(repository, 'parse.c'), 'int parse(void) { return 1; }');
+    git('add', 'parse.c');
+    git('commit', '-qm', 'First version');
+    const first = git('rev-parse', 'HEAD');
+    writeFileSync(join(repository, 'parse.c'), 'int parse(void) { return 2; }');
+    git('commit', '-qam', 'Second version');
+    const second = git('rev-parse', 'HEAD');
+
+    instance.server.listen(0, '127.0.0.1');
+    await once(instance.server, 'listening');
+    const address = instance.server.address();
+    if (!address || typeof address === 'string') throw new Error('TEST_SERVER_ADDRESS_INVALID');
+    await page.goto(`http://127.0.0.1:${address.port}`);
+    await page.getByRole('button', { name: '选择项目', exact: true }).click();
+    const directory = page.getByLabel('本地代码目录', { exact: true });
+    const revision = page.getByLabel('Git 版本（可选）', { exact: true });
+    const read = page.getByRole('button', { name: '读取目录', exact: true });
+    const save = page.getByRole('button', { name: '保存项目输入', exact: true });
+    await directory.fill(repository);
+    await revision.fill(first);
+    const preview = page.waitForResponse(response => response.url().endsWith('/api/v1/repository-analyses'));
+    await read.click();
+    expect((await (await preview).json()).commit).toBe(first);
+    await expect(save).toBeEnabled();
+    await revision.fill('HEAD');
+    await expect(save).toHaveCount(0);
+    await read.click();
+    await expect(save).toBeEnabled();
+    await directory.fill(root);
+    await expect(save).toHaveCount(0);
+    await directory.fill(repository);
+    await read.click();
+    await expect(save).toBeEnabled();
+
+    // HEAD 移动后，保存仍须使用预览解析出的提交。
+    git('commit', '--allow-empty', '-qm', 'Advance HEAD');
+    await save.click();
+    await expect(page.locator('[data-project-summary]')).toContainText('已保存 1 个模块');
+    const saved = instance.composition.apps.workbenchProjects.store.list();
+    expect(saved.map(snapshot => snapshot.commit)).toEqual([second]);
+    await page.locator('[data-page="runs"]').click();
+    await page.locator('[data-stage-operations]').click();
+    await expect(page.locator('[data-generation-base]')).toBeEditable();
+  } finally {
+    instance.server.closeAllConnections();
+    await new Promise<void>(resolve => instance.server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('project folder module saves through HTTP and restores selected project after reload', async ({ page }) => {
   const root = mkdtempSync(join(tmpdir(), 'project-module-browser-'));
   const repository = join(root, 'source'); mkdirSync(repository); mkdirSync(join(repository, 'core'));
@@ -66,7 +129,9 @@ test('project folder module saves through HTTP and restores selected project aft
     await page.goto(`http://127.0.0.1:${address.port}`);
     await page.getByRole('button', { name: '选择项目', exact: true }).click();
     await page.getByLabel('本地代码目录', { exact: true }).fill(repository);
+    const analysis = page.waitForRequest(request => request.url().endsWith('/api/v1/repository-analyses'));
     await page.getByRole('button', { name: '读取目录', exact: true }).click();
+    expect((await analysis).postDataJSON().revision).toBe('WORKTREE');
     await page.getByLabel('模块文件夹', { exact: true }).selectOption('core');
     await page.getByLabel('模块名称', { exact: true }).fill('parser-core');
     await page.getByRole('button', { name: '添加模块', exact: true }).click();
