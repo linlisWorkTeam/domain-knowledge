@@ -12,6 +12,10 @@ export function isGitRevision(revision: string): boolean {
   return /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision);
 }
 
+function pathSet(paths: readonly string[] = []): string {
+  return canonicalJson([...paths].sort());
+}
+
 /** 比较已冻结文件的 Git blob 身份，支持增删改，重命名按删除和新增处理。 */
 export function gitGenerationScope(
   base: WorkbenchProjectSnapshot,
@@ -41,7 +45,8 @@ export function gitGenerationScope(
     const id = module.moduleId;
     const previous = previousModules.get(id);
     return configurationChanged || sharedInputsChanged || !previous || previous.language !== module.language
-      || canonicalJson([...previous.sourcePaths].sort()) !== canonicalJson([...module.sourcePaths].sort())
+      || pathSet(previous.sourcePaths) !== pathSet(module.sourcePaths)
+      || pathSet(previous.supportHeaderPaths) !== pathSet(module.supportHeaderPaths)
       || module.sourcePaths.some(path => changedPaths.has(path))
       || canonicalJson(moduleBuild(base, id)) !== canonicalJson(moduleBuild(target, id))
       || canonicalJson(scopeFor(baseScopes, id)) !== canonicalJson(scopeFor(targetScopes, id));

@@ -215,6 +215,7 @@ test('dependency preview confirms the exact grouped Git scope and rejects the wr
     writeFileSync(join(fixture.root, 'parser.c'), [
       '/*', '#include "ignored.h"', '*/', '#include "core/dep.h"', '#include "core/dep.h"', '#include <ignored.h>',
     ].join('\n'));
+    writeFileSync(join(fixture.root, 'parser.h'), '#include "core/dep.h"\nint parse(void);\n');
     writeFileSync(join(fixture.root, 'ignored.h'), 'int ignored(void);\n');
     writeFileSync(join(fixture.root, 'core', 'dep.h'), 'int dependency(void);\n');
     writeFileSync(join(fixture.root, 'core', 'dep.c'), '#include \\\n"../parser.h"\n');
@@ -230,20 +231,23 @@ test('dependency preview confirms the exact grouped Git scope and rejects the wr
     assert.deepEqual(preview.manifestRef, defaultPreview.manifestRef);
     assert.notEqual(preview.moduleDiscovery.previewRef.artifactId, defaultPreview.moduleDiscovery.previewRef.artifactId);
     assert.deepEqual(preview.moduleDiscovery.graph, { scannedFiles: 6, defaultCandidates: 4, graphCandidates: 3,
-      resolvedEdges: 3, crossModuleEdgesBefore: 3, crossModuleEdgesAfter: 1,
+      resolvedEdges: 4, crossModuleEdgesBefore: 4, crossModuleEdgesAfter: 1,
       crossModuleIncludes: [{ moduleId: 'convert', targetCount: 1, targetPaths: ['parser.h'] }] });
     const evidence = JSON.parse(Buffer.from(await instance.composition.artifacts.get(preview.moduleDiscovery.previewRef)).toString());
     assert.deepEqual(evidence.graph.edges, [
       { fromPath: 'convert.cpp', toPath: 'parser.h' },
       { fromPath: 'core/dep.c', toPath: 'parser.h' },
       { fromPath: 'parser.c', toPath: 'core/dep.h' },
+      { fromPath: 'parser.h', toPath: 'core/dep.h' },
     ]);
     const merged = preview.modules.find((module: { moduleId: string }) => module.moduleId === 'parser');
     assert.deepEqual(merged.sourcePaths, ['core/dep.c', 'core/dep.h', 'parser.c', 'parser.h']);
     assert.ok(!preview.modules.some((module: { moduleId: string }) => module.moduleId === 'core/dep'));
     assert.deepEqual(preview.modules.filter((module: { moduleId: string }) => ['ignored', 'other'].includes(module.moduleId)),
       defaultPreview.modules.filter((module: { moduleId: string }) => ['ignored', 'other'].includes(module.moduleId)));
-    assert.deepEqual(preview.modules.find((item: { moduleId: string }) => item.moduleId === 'convert').supportHeaderPaths, ['parser.h']);
+    const convert = preview.modules.find((item: { moduleId: string }) => item.moduleId === 'convert');
+    assert.deepEqual(convert.sourcePaths, ['convert.cpp']);
+    assert.deepEqual(convert.supportHeaderPaths, ['core/dep.h', 'parser.h']);
     writeFileSync(join(fixture.root, 'parser.c'), 'int unrelated_edit(void);\n');
     const repeated = await (await post('repository-analyses', graphInput)).json();
     assert.deepEqual(repeated.moduleDiscovery, preview.moduleDiscovery);
@@ -259,6 +263,15 @@ test('dependency preview confirms the exact grouped Git scope and rejects the wr
     const snapshot = await saved.json();
     assert.equal(snapshot.commit, input.revision);
     assert.deepEqual(snapshot.modules, [merged]);
+    const both = await post('projects', { ...selection, moduleIds: ['parser', 'convert'] });
+    assert.equal(both.status, 200);
+    const batch = instance.composition.apps.workbenchBatches.create({
+      snapshotId: (await both.json()).snapshotId, moduleId: 'convert', schedule: { enabled: false },
+    }, 'convert-headers');
+    const selected = instance.composition.apps.workbenchProjects.store.get(batch.snapshotId)!;
+    assert.deepEqual(selected.modules, [convert]);
+    assert.deepEqual(selected.sourceFiles.filter(file => file.kind === 'source').map(file => file.path).sort(),
+      ['convert.cpp', 'core/dep.h', 'parser.h']);
     assert.equal(instance.composition.apps.workbenchStages.store.list().length, 0);
   } finally {
     await instance.composition.shutdown(); instance.server.close(); await once(instance.server, 'close');
