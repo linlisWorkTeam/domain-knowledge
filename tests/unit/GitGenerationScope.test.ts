@@ -43,6 +43,24 @@ test('共享头文件、构建文件和模型配置变化时扩大生成范围',
   assert.deepEqual(gitGenerationScope(base, base, {}, {}, true).moduleIds, ['one', 'two']);
 });
 
+test('依赖头文件归属变化只影响使用它的模块，内容变化仍按共享输入处理', () => {
+  const owner = { ...two, sourcePaths: ['two.c', 'shared.h', 'detail.h'] };
+  const consumer = { ...one, supportHeaderPaths: ['shared.h', 'detail.h'] };
+  const inputs = [...base.sourceFiles, file('shared.h'), file('detail.h')];
+  const before = snapshot(base.commit, inputs, [one, owner]);
+  const after = snapshot(targetCommit, inputs, [consumer, owner]);
+  const delta = gitGenerationScope(before, after, {}, {}, false);
+  assert.equal(delta.changedFileCount, 0);
+  assert.deepEqual(delta.moduleIds, ['one']);
+  assert.deepEqual(gitGenerationScope(after, before, {}, {}, false).moduleIds, ['one']);
+  const reversed = { ...one, supportHeaderPaths: [...consumer.supportHeaderPaths].reverse() };
+  const empty = { ...one, supportHeaderPaths: [] };
+  assert.deepEqual(gitGenerationScope(after, snapshot(base.commit, inputs, [reversed, owner]), {}, {}, false).moduleIds, []);
+  assert.deepEqual(gitGenerationScope(before, snapshot(targetCommit, inputs, [empty, owner]), {}, {}, false).moduleIds, []);
+  const edited = snapshot(targetCommit, [...inputs.slice(0, -1), file('detail.h', 'b')], [consumer, owner]);
+  assert.deepEqual(gitGenerationScope(after, edited, {}, {}, false).moduleIds, ['one', 'two']);
+});
+
 test('模块构建及接口选择独立纳入范围，空接口设置等同于省略', () => {
   const target = { ...base, moduleBuilds: { two: buildConstraints({ definitions: ['LIMIT=2'] }) } };
   assert.deepEqual(gitGenerationScope(base, target, {}, { one: {} }, false).moduleIds, ['two']);

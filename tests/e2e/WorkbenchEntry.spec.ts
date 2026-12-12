@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { createStageTask, type StageInput } from '../../src/domain/workbench/StageTask.ts';
 import { createPipeline } from '../../src/domain/workbench/WorkbenchPipeline.ts';
 import { createKnowledgeServer } from '../../src/interfaces/runner/Server.ts';
+import { INCLUDE_GRAPH_STRATEGY } from '../../src/domain/sourceScan/ModuleDiscovery.ts';
 
 test('project selector owns repository inputs and overview retains historical health', async ({ page }) => {
   const root = mkdtempSync(join(tmpdir(), 'workbench-entry-browser-'));
@@ -49,6 +50,56 @@ test('project selector owns repository inputs and overview retains historical he
     await expect(page.getByRole('button', { name: 'Agent 设置', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Agent 设置', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Agent 设置', exact: true })).toBeVisible();
+  } finally {
+    instance.server.closeAllConnections();
+    await new Promise<void>(resolve => instance.server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('project settings previews and confirms a dependency group from a frozen directory', async ({ page }) => {
+  const root = mkdtempSync(join(tmpdir(), 'graph-browser-'));
+  const repository = join(root, 'source'); mkdirSync(repository);
+  writeFileSync(join(repository, 'parse.c'), '#include "helper.h"\n');
+  writeFileSync(join(repository, 'helper.h'), 'int helper(void);\n');
+  writeFileSync(join(repository, 'helper.c'), '#include "helper.h"\n');
+  writeFileSync(join(repository, 'convert.cpp'), '#include "helper.h"\n');
+  const instance = createKnowledgeServer({ runtimeDir: join(root, 'runtime'), anonymousAccess: true });
+  instance.server.listen(0, '127.0.0.1'); await once(instance.server, 'listening');
+  const address = instance.server.address();
+  if (!address || typeof address === 'string') throw new Error('TEST_SERVER_ADDRESS_INVALID');
+  try {
+    await page.goto(`http://127.0.0.1:${address.port}`);
+    await page.getByRole('button', { name: '选择项目', exact: true }).click();
+    await page.getByLabel('本地代码目录', { exact: true }).fill(repository);
+    const strategy = page.getByRole('combobox', { name: '模块分组策略', exact: true });
+    await expect(strategy).toHaveValue('same-path-stem-v1');
+    await page.getByRole('button', { name: '读取目录', exact: true }).click();
+    await expect(page.locator('[data-project-module]')).toHaveCount(3);
+    await strategy.selectOption(INCLUDE_GRAPH_STRATEGY);
+    await expect(page.locator('[data-repository-notice]')).toContainText('重新读取目录');
+    await expect(page.locator('[data-project-form]')).toHaveCount(0);
+    const analyzed = page.waitForResponse(response => response.url().endsWith('/api/v1/repository-analyses'));
+    await page.getByRole('button', { name: '读取目录', exact: true }).click();
+    const preview = await (await analyzed).json();
+    await expect(page.locator('[data-module-graph]')).toContainText('跨模块引用 2 → 1');
+    await expect(page.locator('[data-project-module]')).toHaveCount(2);
+    const convert = page.locator('[data-project-module][value="convert"]');
+    await expect(convert.locator('xpath=../..')).toContainText('引用其他候选中的 1 个文件，包括 helper.h');
+    await convert.uncheck();
+    writeFileSync(join(repository, 'parse.c'), '/* edited after preview */');
+    const saved = page.waitForResponse(response => response.url().endsWith('/api/v1/projects') && response.request().method() === 'POST');
+    await page.getByRole('button', { name: '保存项目输入', exact: true }).click();
+    const confirmation = await saved;
+    expect(confirmation.request().postDataJSON()).toMatchObject({
+      revision: preview.commit, modulePreviewId: preview.moduleDiscovery.previewRef.artifactId, moduleStrategy: INCLUDE_GRAPH_STRATEGY,
+    });
+    expect(confirmation.status()).toBe(200);
+    const project = await confirmation.json();
+    expect(project.modules[0].sourcePaths).toEqual(['helper.c', 'helper.h', 'parse.c']);
+    expect(project.commit).toBe(preview.commit);
+    const source = project.sourceFiles.find((file: { path: string }) => file.path === 'parse.c');
+    expect(Buffer.from(await instance.composition.artifacts.get(source.ref)).toString()).toBe('#include "helper.h"\n');
   } finally {
     instance.server.closeAllConnections();
     await new Promise<void>(resolve => instance.server.close(() => resolve()));
@@ -98,12 +149,21 @@ test('project inputs only save the Git commit from the current preview', async (
     await directory.fill(root);
     await expect(save).toHaveCount(0);
     await directory.fill(repository);
+    await page.getByRole('combobox', { name: '模块分组策略', exact: true }).selectOption(INCLUDE_GRAPH_STRATEGY);
+    const analyzed = page.waitForResponse(response => response.url().endsWith('/api/v1/repository-analyses'));
     await read.click();
+    const target = await (await analyzed).json();
+    expect(target.commit).toBe(second);
+    expect(target.moduleDiscovery.strategy).toBe(INCLUDE_GRAPH_STRATEGY);
     await expect(save).toBeEnabled();
 
     // HEAD 移动后，保存仍须使用预览解析出的提交。
     git('commit', '--allow-empty', '-qm', 'Advance HEAD');
+    const confirmation = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/v1/projects'));
     await save.click();
+    expect((await confirmation).postDataJSON()).toMatchObject({
+      revision: second, moduleStrategy: INCLUDE_GRAPH_STRATEGY, modulePreviewId: target.moduleDiscovery.previewRef.artifactId,
+    });
     await expect(page.locator('[data-project-summary]')).toContainText('已保存 1 个模块');
     const saved = instance.composition.apps.workbenchProjects.store.list();
     expect(saved.map(snapshot => snapshot.commit)).toEqual([second]);
@@ -122,6 +182,9 @@ test('project folder module saves through HTTP and restores selected project aft
   const repository = join(root, 'source'); mkdirSync(repository); mkdirSync(join(repository, 'core'));
   writeFileSync(join(repository, 'core', 'parse.c'), 'int parse(void) { return 1; }');
   writeFileSync(join(repository, 'README.md'), 'Local project without Git.');
+  for (let index = 0; index < 200; index++) {
+    writeFileSync(join(repository, `extra-${index}.c`), 'int stub(void);');
+  }
   const instance = createKnowledgeServer({ runtimeDir: join(root, 'runtime'), anonymousAccess: true });
   instance.server.listen(0, '127.0.0.1'); await once(instance.server, 'listening');
   const address = instance.server.address(); if (!address || typeof address === 'string') throw new Error('TEST_SERVER_ADDRESS_INVALID');
@@ -129,15 +192,27 @@ test('project folder module saves through HTTP and restores selected project aft
     await page.goto(`http://127.0.0.1:${address.port}`);
     await page.getByRole('button', { name: '选择项目', exact: true }).click();
     await page.getByLabel('本地代码目录', { exact: true }).fill(repository);
-    const analysis = page.waitForRequest(request => request.url().endsWith('/api/v1/repository-analyses'));
+    const analyzed = page.waitForResponse(response => response.url().endsWith('/api/v1/repository-analyses'));
     await page.getByRole('button', { name: '读取目录', exact: true }).click();
-    expect((await analysis).postDataJSON().revision).toBe('WORKTREE');
+    const response = await analyzed;
+    expect(response.request().postDataJSON().revision).toBe('WORKTREE');
+    const preview = await response.json();
+    await expect(page.locator('[data-repository-result]')).toContainText('同一目录下同名的源码和声明');
+    await expect(page.locator('[data-repository-result] code').first()).toHaveAttribute('title', preview.commit);
+    await page.getByRole('button', { name: '添加模块', exact: true }).click();
+    await page.getByRole('button', { name: '恢复默认模块', exact: true }).click();
+    await expect(page.locator('[data-project-module]:checked')).toHaveCount(200);
+    await expect(page.locator('[data-build-scope] option')).toHaveCount(201);
     await page.getByLabel('模块文件夹', { exact: true }).selectOption('core');
     await page.getByLabel('模块名称', { exact: true }).fill('parser-core');
     await page.getByRole('button', { name: '添加模块', exact: true }).click();
     await expect(page.locator('[data-project-module]')).toHaveCount(1);
     await expect(page.locator('[data-project-module]')).toHaveValue('parser-core');
+    const savedResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/projects') && response.request().method() === 'POST');
     await page.getByRole('button', { name: '保存项目输入', exact: true }).click();
+    expect((await savedResponse).request().postDataJSON()).toMatchObject({
+      revision: preview.commit, modulePreviewId: preview.moduleDiscovery.previewRef.artifactId,
+    });
     await expect(page.locator('[data-project-summary]')).toContainText('已保存 1 个模块');
     const saved = instance.composition.apps.workbenchProjects.store.list()[0]!;
     expect(saved.commit).toMatch(/^directory:[a-f0-9]{64}$/);

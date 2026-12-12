@@ -9,7 +9,7 @@ export interface RepositoryFile {
   kind: 'source' | 'test' | 'build' | 'example';
 }
 export interface RepositoryModule {
-  moduleId: string; language: SourceLanguage; sourcePaths: string[]; testPaths: string[];
+  moduleId: string; language: SourceLanguage; sourcePaths: string[]; supportHeaderPaths?: string[]; testPaths: string[];
   selectedByDefault: boolean; reasons: string[];
 }
 export interface RepositoryBuildCandidate {
@@ -28,6 +28,8 @@ export interface RepositoryAnalysis {
   directorySnapshot?: { schemaVersion: 'directory-snapshot-v1'; fileCount: number; totalBytes: number; excluded: string[] };
   inventory?: Array<{ path: string; objectId: string; size: number; kind: 'file' | 'symlink' }>;
 }
+
+export const DEFAULT_MODULE_DISCOVERY_STRATEGY = 'same-path-stem-v1';
 
 /** 同名源码和声明组成候选单元；该启发式不宣称已经完成 AST 或公开接口提取。 */
 export function groupRepositoryModules(files: RepositoryFile[]): RepositoryModule[] {

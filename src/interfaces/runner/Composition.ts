@@ -45,6 +45,7 @@ import { WorkbenchRoleExecution } from '../../application/services/WorkbenchRole
 import { materialModelExecution } from '../../infrastructure/agentAdapters/MaterialModelExecution.ts';
 import { SqliteWorkbenchProjects } from '../../infrastructure/sqlite/SqliteWorkbenchProjects.ts';
 import { ProjectDirectoryReader } from '../../infrastructure/source/ProjectDirectoryReader.ts';
+import { IncludeGraphDiscovery } from '../../infrastructure/source/IncludeGraphDiscovery.ts';
 import { WorkbenchStages } from '../../application/services/WorkbenchStages.ts';
 import { KnowledgeIndexService } from '../../application/services/KnowledgeIndex.ts';
 import { SqliteStageTasks } from '../../infrastructure/sqlite/SqliteStageTasks.ts';
@@ -193,7 +194,7 @@ function composeRuntime(input: CompositionInput, repositoryRoot: string, config:
   const repository = new SQLiteFlywheelRepository(join(runtimeDir, 'registry.sqlite'));
   const directoryRoots = (process.env.WP_KNOWLEDGE_DIRECTORY_ROOTS ?? `${dirname(runtimeDir)}${delimiter}${dirname(repositoryRoot)}`).split(delimiter).filter(Boolean);
   const repositoryReader = new ProjectDirectoryReader(directoryRoots, runtimeDir, artifacts);
-  const repositoryAnalysis = new RepositoryAnalysisService(repositoryReader, artifacts);
+  const repositoryAnalysis = new RepositoryAnalysisService(repositoryReader, artifacts, new IncludeGraphDiscovery(repositoryReader));
   const projectStore = new SqliteWorkbenchProjects(join(runtimeDir, 'workbench.sqlite'));
   const batchStore = new SqliteWorkbenchBatches(join(runtimeDir, 'workbench.sqlite'));
   const workbenchProjects = new WorkbenchProjects(projectStore, repositoryAnalysis, repositoryReader, artifacts);
