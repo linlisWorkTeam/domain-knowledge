@@ -7,9 +7,15 @@ SPDX-License-Identifier: MIT
 
 本文件只在 roadmap、能力边界或验收状态发生持久变化时更新。普通任务的命令、临时分工和验证流水记录在 PR、commit 或必要交接中，不要求每次同步 Status。实施方法与 CI 范围见 [Development](Development.md)，设计见 [规范目录](specs/README.md)。
 
-## 五阶段工作台（2026-09-15，验收未完成）
+## 主线与发行边界
 
-PR #50 已退出草稿，包含 PR #38 的提交历史及当前 main；用户已授权在最终提交 CI 通过后合入，剩余验收交给下一 Agent。合入状态以 GitHub 为准。稳定卡片/版本、阶段任务、索引、C/C++ 重建评测、指定材料与关联用例及 Console 入口已有实现。代码 37fc9d9 的 CI 通过 736 项代码检查、44 项 Console 和 25 项隔离验收，不代表真实链路已全部验收。
+[主线构建与检查](https://github.com/linlisWorkTeam/domain-knowledge/actions/runs/48993708097)覆盖合入 [#54](https://github.com/linlisWorkTeam/domain-knowledge/pull/54)、[#53](https://github.com/linlisWorkTeam/domain-knowledge/pull/53)、[#55](https://github.com/linlisWorkTeam/domain-knowledge/pull/55) 后的代码。正式卡片版本浏览、独立生成的 Git 增量基线及模块预览已合入，头文件依赖分组可选且仍属实验。[传递头文件复测](reports/ModuleDiscoveryVerification.md)验证 zlib 与 TinyXML2 快照中指定源文件的语法，不覆盖完整构建、模型生成或发布。
+
+[发布页](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0)提供 v0.2.0。标签 `0.2.1` 不能作为新版安装包已发布的依据。[#56](https://github.com/linlisWorkTeam/domain-knowledge/pull/56) 是独立评测草稿，WorkPanel 原生配对 A/B 仍待实测。
+
+## 五阶段工作台（验收未完成）
+
+[PR #50](https://github.com/linlisWorkTeam/domain-knowledge/pull/50) 已合入，包含 #38 的提交历史。稳定卡片/版本、阶段任务、索引、C/C++ 重建评测、指定材料与关联用例及 Console 入口已有实现。代码 37fc9d9 的 CI 通过 736 项代码检查、44 项 Console 和 25 项隔离验收，不代表真实链路已全部验收。
 
 TinyXML2 XMLUtil 对应重建已有 43/43 可信测试及 40/40 固定测试通过；最新来源复核完成但质量仍为 UNRESOLVED，后续修订没有产生新版本。jsmn 修订卡的重建已按用户要求取消，后续门禁未完成。来源质量、最终发布、关联查看、历史删除兼容及网站完整链路仍待验收；不能以旧版本或受控测试替代当前版本结果。旧执行不可跨契约或工具链指纹恢复。
 

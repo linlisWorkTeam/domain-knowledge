@@ -408,7 +408,7 @@ button:focus-visible {
 .demo-sequence b { margin-top: 2px; font-size: .76rem; }
 .demo-sequence small { margin-top: 7px; color: var(--faint); font-size: .6rem; line-height: 1.55; }
 
-.release-capabilities { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.release-capabilities { margin: 14px 0 48px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .release-card {
   min-height: 340px;
   padding: 25px;
@@ -541,7 +541,7 @@ button:focus-visible {
 .terminal-result span { color: #75e7ba; }
 .terminal-result b { color: #aab8c8; }
 
-.cta-section { min-height: 400px; padding-block: 105px; display: flex; justify-content: space-between; align-items: center; gap: 55px; }
+.cta-section { overflow: clip; min-height: 400px; padding-block: 105px; display: flex; justify-content: space-between; align-items: center; gap: 55px; }
 .cta-section { position: relative; }
 .cta-section::after { content: "◇"; position: absolute; z-index: -1; right: 10%; color: var(--line-soft); font-size: 19rem; line-height: 1; }
 .cta-section h2 { font-size: clamp(2.6rem, 5vw, 4.6rem); }
@@ -614,7 +614,7 @@ button:focus-visible {
   .release-card { min-height: auto; }
   .hero h1 { font-size: clamp(2.8rem, 14vw, 4.5rem); }
   .principle-row { display: grid; grid-template-columns: 1fr 1fr; }
-  .hero-visual { min-height: 470px; }
+  .hero-visual { min-height: 470px; overflow: clip; }
   .run-window { transform: none; }
   .run-body { padding: 17px; }
   .floating-note { display: none; }
@@ -638,7 +638,7 @@ button:focus-visible {
   .entry-layer > div, .adapter-row { grid-template-columns: 1fr 1fr; }
   .adapter-row > div:last-child { grid-column: 1 / -1; }
   .boundary-box { padding: 28px 21px; }
-  .terminal pre { padding: 20px; font-size: .61rem; }
+  .terminal pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: .61rem; }
   .onboarding-tabs button { min-width: 0; flex: 1; }
   .cta-section { min-height: 460px; padding-block: 82px; display: block; }
   .cta-actions { margin-top: 34px; justify-content: flex-start; }

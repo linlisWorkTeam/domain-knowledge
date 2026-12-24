@@ -22,8 +22,8 @@ SPDX-License-Identifier: MIT
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>WORKPANEL · KNOWLEDGE FLYWHEEL</title>
   <link rel="canonical" href="https://linlisworkteam.github.io/domain-knowledge/">
-  <link rel="icon" href="./Mark.svg?v=20260904-4" type="image/svg+xml">
-  <link rel="stylesheet" href="./Styles.css?v=20260904-4">
+  <link rel="icon" href="./Mark.svg?v=20261224-1" type="image/svg+xml">
+  <link rel="stylesheet" href="./Styles.css?v=20261224-1">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -31,7 +31,7 @@ SPDX-License-Identifier: MIT
   <header class="site-header" data-header>
     <div class="nav-shell">
       <a class="brand" href="#top" aria-label="知识飞轮首页">
-        <img src="./Mark.svg?v=20260904-4" width="38" height="38" alt="">
+        <img src="./Mark.svg?v=20261224-1" width="38" height="38" alt="">
         <span>
           <strong>知识飞轮</strong>
           <small>可验证的工程知识</small>
@@ -80,9 +80,9 @@ SPDX-License-Identifier: MIT
       <div class="hero-copy reveal">
         <div class="status-line">
           <span class="pulse-dot" aria-hidden="true"></span>
-          关键能力实现验收
+          主线工作台 · 完整验收进行中
         </div>
-        <h1>这次踩过的坑，<br><em>下次别再踩。</em></h1>
+        <h1>从源码到证据，<br><em>逐张核对知识卡。</em></h1>
         <p class="hero-lead">知识飞轮会先把工程经验当作候选知识，不急着宣布它是正确答案。智能体根据候选知识生成实现，独立评测器负责找错。只有测试结果和证据都经得起核对，这份知识才会进入正式知识库。</p>
         <div class="hero-actions">
           <a class="button primary" href="#quickstart">五分钟开始 <span aria-hidden="true">→</span></a>
@@ -163,10 +163,41 @@ SPDX-License-Identifier: MIT
       <div class="section-shell">
         <div class="release-heading reveal">
           <div>
-            <p class="eyebrow">本次更新 · DEV-007 / DEV-008</p>
-            <h2>控制台开始真正<br>接管知识治理。</h2>
+            <p class="eyebrow">主线进展 · #50 / #54 / #53 / #55</p>
+            <h2>固定一个提交，<br>跟踪哪些模块变了。</h2>
           </div>
-          <p>从配置 Agent，到核对知识血缘、评测证据和来源漂移，关键路径已经接入真实服务接口。动图使用确定性验收种子验证完整数据链路，界面中的分数、状态和计量均由持久化事实聚合，不代表外部生产表现。</p>
+          <p>选择受信代码目录与 Git 提交，确认模块，再从知识目录打开卡片，核对版本和证据。主线的五阶段工作台已合入，完整重建、评测和发布仍待验收。</p>
+        </div>
+        <div class="release-capabilities">
+          <article class="release-card reveal">
+            <span>正式发行</span>
+            <h3>v0.2.0 · Linux x86_64</h3>
+            <p>离线包面向 OpenCloudOS 9.4。请用同版 SHA256SUMS 校验安装包。后续工作台改动见主线。</p>
+            <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0">下载与验收报告 ↗</a>
+          </article>
+          <article class="release-card reveal">
+            <span>主线 · 已合入</span>
+            <h3>按 Git 变更生成</h3>
+            <p>独立生成可选同项目成功任务作基线，留空生成全部选中模块。一键流程仍使用完整快照。</p>
+            <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/pull/53">查看增量规则 ↗</a>
+          </article>
+          <article class="release-card reveal">
+            <span>主线 · 实验选项</span>
+            <h3>C/C++ 头文件分组</h3>
+            <p>默认按同名文件分组。依赖分组已在 zlib 和 TinyXML2 快照上复测指定源文件语法，整项目构建另需验证。</p>
+            <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/reports/ModuleDiscoveryVerification.md">阅读复测记录 ↗</a>
+          </article>
+          <article class="release-card reveal">
+            <span>草稿 · 未合入</span>
+            <h3>WorkPanel 对照评测</h3>
+            <p>静态评估与任务效果分开记录。原生 Codex 配对 A/B 尚未完成，现有实验无法证明实际任务收益。</p>
+            <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/pull/56">跟踪草稿 #56 ↗</a>
+          </article>
+        </div>
+        <div class="release-heading reveal">
+          <div><p class="eyebrow">历史演示 · DEV-007 / DEV-008</p><h2>沿着卡片查证据</h2></div>
+          <p>下图来自旧版 Console，以确定性数据展示接口和页面。图中 Pi 配置属于历史版本，当前主线使用 DSH。<br>
+          <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/actions/runs/48993708097">主线 CI ↗</a> · <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/Status.md">验收范围 ↗</a></p>
         </div>
 
         <div class="release-showcase reveal">
@@ -177,8 +208,8 @@ SPDX-License-Identifier: MIT
               <em>确定性验收种子</em>
             </div>
             <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="./ConsoleDev007Dev008Poster.webp?v=20260904-4" type="image/webp">
-              <img src="./ConsoleDev007Dev008.gif?v=20260904-4" width="960" height="600" loading="lazy" decoding="async" alt="知识飞轮控制台依次展示操作中心、知识血缘与差异、评测、来源、Agent 设置和明暗主题">
+              <source media="(prefers-reduced-motion: reduce)" srcset="./ConsoleDev007Dev008Poster.webp?v=20261224-1" type="image/webp">
+              <img src="./ConsoleDev007Dev008.gif?v=20261224-1" width="960" height="600" loading="lazy" decoding="async" alt="知识飞轮控制台依次展示操作中心、知识血缘与差异、评测、来源、Agent 设置和明暗主题">
             </picture>
             <figcaption>
               <span><i></i> 从实际运行的 Console 录制</span>
@@ -198,7 +229,7 @@ SPDX-License-Identifier: MIT
           <article class="release-card reveal">
             <span>Agent 执行</span>
             <h3>先验证，再成为新批次默认方式</h3>
-            <p>在本地保存 API 地址、API Key 和模型，连接验证成功后才启用 Pi Agent。密钥加密落盘，不回填到浏览器，也不会写入审计事件。</p>
+            <p>在本地 Console 配置 DSH 地址、密钥与模型。旧 Pi 用户需重新输入凭据。验证将检查模型列表并尝试短文本生成，可能产生费用。</p>
             <ul><li>地址策略默认拒绝私网与重定向</li><li>每个批次固定执行配置快照</li></ul>
           </article>
           <article class="release-card reveal">
@@ -350,7 +381,7 @@ SPDX-License-Identifier: MIT
       <div class="section-heading reveal">
         <div>
           <p class="eyebrow">真实运行证据</p>
-          <h2>三次真实运行，留下三类证据。</h2>
+          <h2>历史运行与证据范围</h2>
         </div>
         <a class="text-link" href="https://github.com/linlisWorkTeam/wpKnowledge/blob/main/knowledge/3.workpanel/%E8%AF%81%E6%8D%AE/2026-09-02-DeepSeek-Harness%E7%9C%9F%E5%AE%9EAgent%E6%B2%BB%E7%90%86%E6%BC%94%E7%A4%BA.md">阅读完整运行记录 <span aria-hidden="true">↗</span></a>
       </div>
@@ -393,7 +424,7 @@ SPDX-License-Identifier: MIT
         <div class="section-intro reveal">
           <p class="eyebrow">技术架构</p>
           <h2>一个核心，<br>多种入口。</h2>
-          <p>命令行、服务接口、网页控制台和外部适配器都调用同一个应用核心。内嵌的工作流基础设施负责节点、并行、循环和恢复；知识飞轮仍是知识、评测与发布状态的唯一业务依据。</p>
+          <p>命令行、服务接口、网页控制台和外部适配器都调用同一个应用核心。LangGraph负责节点、并行、循环和恢复；知识飞轮仍是知识、评测与发布状态的唯一业务依据。</p>
           <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/specs/totalRules/Architecture.md">阅读架构说明 <span aria-hidden="true">↗</span></a>
         </div>
 
@@ -435,7 +466,7 @@ SPDX-License-Identifier: MIT
         <div class="boundary-list">
           <p><span>01</span>固定项目验收只面向受信源码，不是用来运行敌对代码的系统沙箱。</p>
           <p><span>02</span>确定性夹具只能证明编排正确；一次真实运行也不能证明模型长期稳定。</p>
-          <p><span>03</span>网页控制台默认只读，普通智能体没有自行发布权限。</p>
+          <p><span>03</span>主线本机直连可编辑。请使用隔离目录，切勿公开免登录服务。</p>
           <p><span>04</span>发布门禁只接受完整、匹配且可以校验的独立证据。</p>
           <p><span>05</span>智能体只能追加提示词；职责、输入输出、拓扑与工具权限不可替换。</p>
           <p><span>06</span>代码生成角色由当前智能体提供方执行，并通过文件白名单和系统级隔离避开参考源码；这并不等于具备敌对代码沙箱。</p>
@@ -448,7 +479,7 @@ SPDX-License-Identifier: MIT
         <div class="section-intro reveal">
           <p class="eyebrow">开始使用</p>
           <h2>自己动手，或者交给智能体。</h2>
-          <p>两条路径做的是同一件事：装好依赖、跑完门禁、初始化本地知识登记簿，然后以只读模式打开控制台。</p>
+          <p>两条路径做的是同一件事：装好依赖、跑完门禁、初始化本地知识登记簿，然后在本机打开控制台。</p>
         </div>
 
         <div class="onboarding reveal">
@@ -461,10 +492,11 @@ SPDX-License-Identifier: MIT
             <div class="onboarding-copy">
               <p class="mono-label">人工运行</p>
               <h3>看着每一步跑完</h3>
-              <p>需要版本管理工具、24 或更高版本的运行时和包管理器。命令结束后，在浏览器打开本地控制台；新环境还没有已验证知识时，查询为空是正常的。</p>
+              <p>需要 Git、Node.js 24+ 和 npm。命令结束后，在浏览器打开本地控制台；新环境还没有已验证知识时，查询为空是正常的。</p>
               <div class="quick-links">
                 <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/GettingStarted.md">完整快速上手 ↗</a>
                 <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/CONTRIBUTING.md">贡献指南 ↗</a>
+                <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/SECURITY.md">本机与远程访问边界 ↗</a>
               </div>
             </div>
             <div class="terminal">
@@ -480,6 +512,7 @@ npm run typecheck
 npm run validate:specs
 npm test
 npm run knowledge -- init
+npm run knowledge -- status
 npm run knowledge:serve</code></pre>
               <div class="terminal-result"><span>→</span> 打开 <b>http://127.0.0.1:4174</b></div>
             </div>
@@ -514,7 +547,7 @@ npm run knowledge:serve</code></pre>
 5. 使用独立运行目录初始化：
    WP_FLYWHEEL_HOME=.workpanel npm run knowledge -- init
    WP_FLYWHEEL_HOME=.workpanel npm run knowledge -- status
-6. 以只读模式启动控制台：
+6. 仅在本机启动控制台，确认未开启免登录：
    WP_FLYWHEEL_HOME=.workpanel npm run knowledge:serve
    检查 http://127.0.0.1:4174/health，并确认首页可访问。
 7. 除非我明确要求公网访问，否则只监听 127.0.0.1。不要设置 WP_KNOWLEDGE_WRITE_TOKEN，不要把令牌、数据库、内容寻址存储或 .workpanel 提交到版本库。
@@ -541,7 +574,7 @@ npm run knowledge:serve</code></pre>
   <footer class="site-footer">
     <div class="section-shell footer-grid">
       <div class="footer-brand">
-        <img src="./Mark.svg?v=20260904-4" width="34" height="34" alt="">
+        <img src="./Mark.svg?v=20261224-1" width="34" height="34" alt="">
         <div><strong>知识飞轮</strong><small>经得起复验的工程知识</small></div>
       </div>
       <div class="footer-links">
@@ -555,7 +588,7 @@ npm run knowledge:serve</code></pre>
   </footer>
 
   <div class="copy-toast" data-toast role="status" aria-live="polite" hidden>命令已复制</div>
-  <script src="./App.js?v=20260904-4" defer></script>
+  <script src="./App.js?v=20261224-1" defer></script>
 </body>
 </html>
 

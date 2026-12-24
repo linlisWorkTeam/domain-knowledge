@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 -->
 # Linux 安装与本地发布
 
-本版安装目标为 OpenCloudOS 9.4 x86_64。浏览器访问服务，安装包包含 Node.js、Git、Bubblewrap、Bash、prlimit、OpenSSH、DSH、应用依赖和 TypeScript 工具；安装及代表模块构建不运行 npm install。真实模型和手动 Git 同步仍需要网络。Windows 和整个桌面项目构建不在本版范围。
+[v0.2.0 发行页](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0) 提供安装包、SHA256SUMS 和验收报告。以下安装目标为 OpenCloudOS 9.4 x86_64。浏览器访问服务，安装包包含 Node.js、Git、Bubblewrap、Bash、prlimit、OpenSSH、DSH、应用依赖和 TypeScript 工具；安装及代表模块构建不运行 npm install。真实模型和手动 Git 同步仍需要网络。Windows 和整个桌面项目构建不在本版范围。
 
 设计参见 [应用层](specs/application/Application.md)、[HTTP API](specs/interfaces/HttpApi.md)、[SQLite 与工件](specs/infrastructure/sqlite/Sqlite.md)。发布验收状态以同版 Release 的证据为准；有构建产物不代表真实模型验收已通过。
 
@@ -53,6 +53,8 @@ sh domain-knowledge-0.2.0-linux-x86_64.run --prefix /opt/domain-knowledge
 Git 默认关闭。填写 HTTPS/SSH 仓库地址、分支和可选 HTTPS 令牌，保存后点击「立即同步 Git」。该目录由产品建立独立仓库，只提交已发布的正文、来源文件与目录标记。令牌保存在权限受限的运行数据库中，读取 API 不返回令牌；SSH 使用服务器已配置的身份。同步不自动触发，也不强制推送。认证和冲突失败不撤销本地发布；在独立知识仓库处理远端分歧后可以重试。
 
 ## 停止、升级和卸载
+
+下方 0.2.1 仅为升级文件名示例。仅在取得并校验对应新包后执行升级，卸载按需单独执行。
 
 ```sh
 /opt/domain-knowledge/knowledge status
@@ -121,4 +123,4 @@ Release 必须来自通过验收的同一提交，核对受测 `.run` SHA-256，
 
 ## 前台免登录（源码更新）
 
-当前源码支持 `WP_KNOWLEDGE_NO_LOGIN=1`：启动服务时设置后，浏览器可直接配置模型、选择目录及操作批次，无需治理令牌。启用后公网链接同样可编辑；目录范围和密钥脱敏保持有效。未启用时，无令牌的直接本机访问也可编辑，远程令牌方式保留。此变更尚未重打 v0.2.0 安装包，上述已发行版本说明仍描述旧包行为。当前本地预览的启动脚本已由 Agent 配置，无需用户编辑环境文件。设计见 [界面规则](specs/totalRules/UiuxDesign.md)。
+当前源码支持 `WP_KNOWLEDGE_NO_LOGIN=1`：启动服务时设置后，浏览器可直接配置模型、选择目录及操作批次，无需治理令牌。启用后公网链接同样可编辑；目录范围和密钥脱敏保持有效。未启用时，无令牌的直接本机访问也可编辑，远程令牌方式保留。此变更尚未重打 v0.2.0 安装包，上述已发行版本说明仍描述旧包行为。设计见 [界面规则](specs/totalRules/UiuxDesign.md)。
