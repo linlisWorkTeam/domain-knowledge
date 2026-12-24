@@ -14,6 +14,23 @@ domain-knowledge is the executable Knowledge Flywheel repository. It owns orches
 
 </details>
 
+## 先选择版本
+
+| 入口 | 能验证什么 |
+| --- | --- |
+| [v0.2.0 正式发行](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0) | OpenCloudOS 9.4 x86_64 离线包，下载同版校验清单和验收报告。[安装步骤](docs/LinuxInstall.md) |
+| [主线 CI](https://github.com/linlisWorkTeam/domain-knowledge/actions/runs/48993708097) | [五阶段工作台](https://github.com/linlisWorkTeam/domain-knowledge/pull/50)、[卡片阅读与版本对照](https://github.com/linlisWorkTeam/domain-knowledge/pull/54)、[Git 增量生成](https://github.com/linlisWorkTeam/domain-knowledge/pull/53) 和[模块发现](https://github.com/linlisWorkTeam/domain-knowledge/pull/55) 已合入。C/C++ 头文件依赖分组仍属实验。 |
+| [评测草稿 #56](https://github.com/linlisWorkTeam/domain-knowledge/pull/56) | 尚未合入。独立实验未完成 WorkPanel 原生 Codex 配对 A/B，不能据此推断真实任务收益。 |
+
+**主线使用路径**　固定 Git 提交 → 预览并确认模块 → 生成候选卡 → 重建与评测 → 核对发布门禁。查看[操作步骤](docs/GettingStarted.md)、[模块复测](docs/reports/ModuleDiscoveryVerification.md)与[尚未完成的验收](docs/Status.md)。仅想浏览静态页面，可运行 `npm run site:serve` 打开 <http://127.0.0.1:4175>，其中原型使用示例数据。
+
+<details lang="en">
+<summary>Release, main and experiments</summary>
+
+[v0.2.0](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0) targets OpenCloudOS 9.4 x86_64. Main adds a five-stage workbench, card history, incremental Git generation and experimental C/C++ header grouping. Full workbench acceptance and the native WorkPanel paired trial in [draft #56](https://github.com/linlisWorkTeam/domain-knowledge/pull/56) remain open. For main, use Git, Node.js 24+ and npm with the commands below. Direct local Console access can edit data. Keep it private. The static demo on port 4175 uses sample data.
+
+</details>
+
 ## 仓库分工
 
 | 仓库 | 负责 | 不负责 |
@@ -30,7 +47,7 @@ SQLite Registry 与 CAS 是运行时事实源，默认写到本仓库 `.workpane
 - Flywheel、EvalRunner、Association Domain Service 与 Agent/工作流/持久化 Adapter 保持单向依赖；
 - 候选知识绑定来源，工件使用 SHA-256 内容寻址；
 - 质量 Gate 与行为发布 Gate 分开，只有完整证据和 `PASS` 能产生 `VERIFIED`；
-- DeepSeek Harness 官方 SDK、Console 的 DSH 模型配置、角色工作区和 DSH Linux Bubblewrap 隔离；公司 CodeAgent CLI Adapter 仅通过自建协议夹具，真实参数与兼容性仍待核对；
+- DeepSeek Harness 官方 SDK、Console 的 DSH 模型配置、角色工作区和 DSH Linux Bubblewrap 隔离；CodeAgent CLI Adapter 仅通过自建协议夹具，真实参数与兼容性仍待核对；
 - 知识血缘与差异、评测证据与规则、来源注册与漂移、知识健康度和生成/治理观测；
 - CLI、资源化 HTTP API、DSH Adapter、双主题 Console 和项目网站；
 - 项目无关的场景输入、真实评测与脱敏演示证据。
@@ -41,7 +58,7 @@ Linux 安装包的离线安装、启动、配置、升级和卸载见[安装指�
 
 第一次阅读或参与开发，请从[文档中心](docs/README.md)按任务进入；工程治理边界已收敛到[开发指南](docs/Development.md)和[贡献指南](CONTRIBUTING.md)。
 
-需要 Node.js 24 或更高版本。以下命令启动只读 Console；浏览页面不需要模型凭据或额外的知识仓库。
+需要 Node.js 24 或更高版本。以下命令启动本地 Console，默认本机直连可编辑，请勿公开转发。先阅读[安全边界](SECURITY.md)；浏览页面不需要模型凭据或额外的知识仓库。
 
 ```bash
 git clone --branch main https://github.com/linlisWorkTeam/domain-knowledge.git
@@ -57,7 +74,7 @@ npm run knowledge:serve
 
 如果服务运行在远程服务器、容器或云开发环境，浏览器中的 `127.0.0.1` 指向你自己的电脑，需要先转发 4174 端口。已有检出如何更新、SSH 转发、临时 HTTPS 预览和启动排错见[快速上手](docs/GettingStarted.md)。需要扫描知识仓库时，再按该指南配置 `WP_KNOWLEDGE_REPOSITORY`。
 
-执行项目工作流还需要有效的 DSH 配置和场景文件；它不属于只读页面预览步骤：
+执行项目工作流还需要有效的 DSH 配置和场景文件；它不属于页面预览步骤：
 
 ```bash
 npm run knowledge -- workflow-run --scenario /path/to/scenario.json --repository /path/to/project

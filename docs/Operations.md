@@ -7,12 +7,12 @@ SPDX-License-Identifier: MIT
 
 > 中文是本文默认语言。命令、环境变量、API 路径和状态值保留英文。
 
-> R1 已将角色执行收敛到 DSH，通用项目场景从 CLI/API/Console 传入。Pi Agent 运行依赖已移除，旧记录保留可读且拒绝恢复；CodeAgent CLI 适配后置。R2 的真实 CPU DocGen 范例和独立工作区复现已通过本地验收，PR #26 待审查；R3 七角色和 R4 完整闭环尚未验收。
+> R1 已将角色执行收敛到 DSH，通用项目场景从 CLI/API/Console 传入。Pi Agent 运行依赖已移除，旧记录保留可读且拒绝恢复；CodeAgent CLI 适配后置。R2 的真实 CPU DocGen 范例和独立工作区复现已通过本地验收，PR #26 已合入；历史 v0.2.0 的 markdownLite 七角色验收仅覆盖该版本，后续工作台完整验收仍待完成。
 
 <details lang="en">
 <summary>English summary</summary>
 
-Initialize the local SQLite/CAS runtime with `knowledge init`, ingest candidates, attach independently produced evaluation evidence, and publish only with a persisted `PASS` decision. The Console is read-only by default. HTTP mutations require `WP_KNOWLEDGE_WRITE_TOKEN`; do not expose them over plain public HTTP.
+Initialize the local SQLite/CAS runtime with `knowledge init`, ingest candidates, attach independently produced evaluation evidence, and publish only with a persisted `PASS` decision. Direct local access can edit data without a token. Keep anonymous access disabled and protect remote connections with TLS.
 
 </details>
 
@@ -120,15 +120,9 @@ $env:WP_KNOWLEDGE_WRITE_TOKEN = '<local-secret>'
 npm run knowledge:serve
 ```
 
-打开 <http://127.0.0.1:4174>。只读接口不要求凭据；写接口要求 `Authorization: Bearer <local-secret>`。未配置 token 时，写请求返回 `503 WRITE_API_DISABLED`。
+打开 <http://127.0.0.1:4174>。主线未配置 token 时，符合本机检查的直连请求可编辑，远程请求无法借用本机权限。设置写 token 后，受保护操作须携带 `Authorization: Bearer <local-secret>`。请保持免登录开关关闭。
 
-如需明确部署为公网只读服务，可覆盖监听地址，但不要设置写 token：
-
-```bash
-WP_KNOWLEDGE_HOST=0.0.0.0 WP_KNOWLEDGE_PORT=80 npm run knowledge:serve
-```
-
-随后打开 `http://<server-public-ip>/`。云安全组需要放行所选端口的 TCP 入站流量，建议把来源 CIDR 限制到操作员 IP。不要在明文 HTTP 上暴露写接口；任何非本地监听在启用 `WP_KNOWLEDGE_WRITE_TOKEN` 前都应先配置 TLS 反向代理。
+建议只监听回环地址。若需远程访问，请先配置 TLS、访问控制和可信代理，保留转发标记，核对实际读写权限。不要将 `WP_KNOWLEDGE_NO_LOGIN=1` 的服务暴露到公网。详见[安全边界](../SECURITY.md)。
 
 Console 提供“操作中心、飞轮批次、知识、工作流图、评测、来源、Agent 设置”七个页面。批次观察使用以下接口：
 
@@ -137,7 +131,7 @@ Console 提供“操作中心、飞轮批次、知识、工作流图、评测、
 - `GET /api/v1/runs/:runId/workflow-nodes`
 - `GET /api/v1/runs/:runId/events?after=<event-seq>`
 
-Agent 元数据来自 `GET /api/v1/agents`。浏览器默认只读，操作员 token 仅保存在当前页面内存。持有 token 后，前台可以通过项目场景 JSON 启动通用工作流和编辑 `promptAddon`；它不会通过串接原始状态迁移来模拟编排，也不能修改图契约。
+Agent 元数据来自 `GET /api/v1/agents`。操作员 token 仅保存在当前页面内存。持有 token 后，前台可以通过项目场景 JSON 启动通用工作流和编辑 `promptAddon`；它不会通过串接原始状态迁移来模拟编排，也不能修改图契约。
 
 ### 模型服务与 DSH
 
@@ -146,8 +140,8 @@ Agent 元数据来自 `GET /api/v1/agents`。浏览器默认只读，操作员 t
 在治理模式打开“Agent 设置”，依次保存 API 地址、API Key 和模型，再执行“验证并启用”。对应接口为：
 
 - `GET /api/v1/agents/providers/status` 与 `GET /api/v1/provider-settings`：只读脱敏状态；
-- `PUT /api/v1/provider-settings`：要求 Bearer token、`Idempotency-Key` 和 `expectedRevision`；
-- `POST /api/v1/provider-settings/verify`：重新校验地址并调用无生成副作用的模型列表接口；
+- `PUT /api/v1/provider-settings`：要求写权限、`Idempotency-Key` 和 `expectedRevision`；
+- `POST /api/v1/provider-settings/verify`：重新校验地址、检查模型列表并尝试短文本生成，可能产生费用；
 - `GET /api/v1/metrics/runs` 与 `GET /api/v1/metrics/governance`：读取带样本量和口径的运营指标。
 
 模型地址只允许公开 HTTPS，拒绝本机、私网、混合 DNS、URL 凭据、查询、fragment 和重定向。新设置以 AES-256-GCM 保存到 `$WP_FLYWHEEL_HOME/secrets/dsh-provider-settings.enc`，密钥为同目录 `dsh-provider-settings.key`，文件权限 0600。旧 `provider-settings.enc/key` 不被改写或自动复制秘密。验证有效期 24 小时，新保存使验证失效；未重新验证的新批次失败关闭。运行中批次使用进程内冻结的配置，修改设置影响新批次；恢复时比较当前参数摘要，拒绝切换后端或模型。
@@ -245,7 +239,7 @@ npm run site:serve
 
 ## 固定代码仓分析
 
-在操作中心填入允许目录内的 Git 仓库根目录，以及分支、标签或提交（默认 HEAD），点击“分析仓库”。返回的完整提交号和源码清单已固定；脏工作区内容不会并入。工具版本检查不是编译或模型验收。模块为文件名分组候选，后续仍需公开接口和构建验证；分析成功后保存项目输入，再启动生成或一键流程。
+在项目设置中选择允许目录内的代码目录。Git 版本留空会读取目录快照。要排除未提交的变更，请在 Git 仓库根目录显式指定 HEAD 或提交号，再点击“读取目录”。工具版本检查不是编译或模型验收。默认按同名文件分组，也可试用 C/C++ 头文件依赖分组，后续仍需公开接口和构建验证；分析成功后保存项目输入，再启动生成或一键流程。
 
 分析后可勾选支持的模块，调整C/C++编译器与标准，填写相对包含目录和预处理定义，再点击“保存项目输入”。保存使用分析结果的完整提交，不重新跟随分支；页面显示不可变输入版本。修改选项后须重新保存，旧输入仍保留。每个文件最多1MiB，总源码输入8MiB；缩小模块范围可降低用量。该输入供公开接口提取、生成和参考评测使用。
 

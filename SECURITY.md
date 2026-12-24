@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 <details lang="en">
 <summary>English summary</summary>
 
-Do not disclose exploitable details, credentials or tokens in public issues or pull requests. The Console is read-only by default. `WP_KNOWLEDGE_WRITE_TOKEN` is a trusted-operator boundary, not full RBAC, and must not be exposed over plain public HTTP. The trusted evaluator limits commands and resources but is not an OS sandbox for hostile code.
+Do not disclose exploitable details, credentials or tokens in public issues or pull requests. Direct local Console access can write without a token. Never expose anonymous editing publicly. `WP_KNOWLEDGE_WRITE_TOKEN` is a trusted-operator boundary, not full RBAC, and must not be exposed over plain public HTTP. The trusted evaluator limits commands and resources but is not an OS sandbox for hostile code.
 
 </details>
 
@@ -35,7 +35,7 @@ Do not disclose exploitable details, credentials or tokens in public issues or p
 ## 已知信任边界
 
 - `WP_KNOWLEDGE_WRITE_TOKEN` 是受信操作员边界，不是完整的用户/资源/动作 RBAC。不要在公网明文 HTTP 上启用写 API。
-- Web Console 默认只读。写入未配置 token 时 fail closed；浏览器中的治理 token 只应在受信会话使用。
+- 主线未配置 token 时，本机直连（包括符合本机检查的 SSH 转发）可以编辑。启用 `WP_KNOWLEDGE_NO_LOGIN=1` 会允许远程同站免登录编辑，切勿对外暴露。浏览器中的治理 token 只应在受信会话使用。
 - 固定项目验收会限制工具白名单、环境变量、路径、时间和输出，但子进程仍共享宿主机内核。它不能执行敌对或来源不明的代码。
 - 通用 `evaluate` 接口摄取评测报告，不自行证明报告来自独立执行环境。操作员必须验证评测器和证据来源。
 - `.workpanel/` 包含本地 Registry 和 CAS 运行数据。应限制文件权限、备份并避免提交到 Git。
