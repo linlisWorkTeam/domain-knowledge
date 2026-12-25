@@ -23,12 +23,12 @@ node scripts/release/BuildLinuxBundle.mjs 0.2.0 /tmp/knowledge-release
 
 ## 安装与启动
 
-下载 `.run` 和同名 `.sha256` 后，在下载目录执行：
+以下步骤适用于 v0.2.0 的 OpenCloudOS 9.4 x86_64 离线包。下载 `.run` 和同名 `.sha256` 到同一目录，先核对 `cat /etc/os-release` 和 `uname -m`。校验失败请停止。安装目录应允许当前用户写入。其他系统可先[试用静态工作台](../README.md#先试示例工作台)。
 
 ```sh
-sha256sum -c domain-knowledge-0.2.0-linux-x86_64.run.sha256
-sh domain-knowledge-0.2.0-linux-x86_64.run --prefix /opt/domain-knowledge
-/opt/domain-knowledge/knowledge check
+sha256sum -c domain-knowledge-0.2.0-linux-x86_64.run.sha256 &&
+sh domain-knowledge-0.2.0-linux-x86_64.run --prefix /opt/domain-knowledge &&
+/opt/domain-knowledge/knowledge check &&
 /opt/domain-knowledge/knowledge start
 ```
 

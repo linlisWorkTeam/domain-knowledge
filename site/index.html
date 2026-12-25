@@ -22,8 +22,8 @@ SPDX-License-Identifier: MIT
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>WORKPANEL · KNOWLEDGE FLYWHEEL</title>
   <link rel="canonical" href="https://linlisworkteam.github.io/domain-knowledge/">
-  <link rel="icon" href="./Mark.svg?v=20261224-1" type="image/svg+xml">
-  <link rel="stylesheet" href="./Styles.css?v=20261224-1">
+  <link rel="icon" href="./Mark.svg?v=20261225-1" type="image/svg+xml">
+  <link rel="stylesheet" href="./Styles.css?v=20261225-1">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -31,7 +31,7 @@ SPDX-License-Identifier: MIT
   <header class="site-header" data-header>
     <div class="nav-shell">
       <a class="brand" href="#top" aria-label="知识飞轮首页">
-        <img src="./Mark.svg?v=20261224-1" width="38" height="38" alt="">
+        <img src="./Mark.svg?v=20261225-1" width="38" height="38" alt="">
         <span>
           <strong>知识飞轮</strong>
           <small>可验证的工程知识</small>
@@ -85,7 +85,8 @@ SPDX-License-Identifier: MIT
         <h1>从源码到证据，<br><em>逐张核对知识卡。</em></h1>
         <p class="hero-lead">知识飞轮会先把工程经验当作候选知识，不急着宣布它是正确答案。智能体根据候选知识生成实现，独立评测器负责找错。只有测试结果和证据都经得起核对，这份知识才会进入正式知识库。</p>
         <div class="hero-actions">
-          <a class="button primary" href="#quickstart">五分钟开始 <span aria-hidden="true">→</span></a>
+          <a class="button primary" href="./prototype/index.html">体验示例工作台 <span aria-hidden="true">→</span></a>
+          <a class="button secondary" href="#quickstart">启动本地控制台</a>
           <a class="button secondary" href="https://github.com/linlisWorkTeam/domain-knowledge">查看源码 <span aria-hidden="true">↗</span></a>
         </div>
         <ul class="principle-row" aria-label="产品原则">
@@ -172,7 +173,7 @@ SPDX-License-Identifier: MIT
           <article class="release-card reveal">
             <span>正式发行</span>
             <h3>v0.2.0 · Linux x86_64</h3>
-            <p>离线包面向 OpenCloudOS 9.4。请用同版 SHA256SUMS 校验安装包。后续工作台改动见主线。</p>
+            <p>离线包面向 OpenCloudOS 9.4。请下载同版 .run 和 .run.sha256 文件，先校验再安装。后续工作台改动见主线。</p>
             <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0">下载与验收报告 ↗</a>
           </article>
           <article class="release-card reveal">
@@ -196,8 +197,8 @@ SPDX-License-Identifier: MIT
         </div>
         <div class="release-heading reveal">
           <div><p class="eyebrow">历史演示 · DEV-007 / DEV-008</p><h2>沿着卡片查证据</h2></div>
-          <p>下图来自旧版 Console，以确定性数据展示接口和页面。图中 Pi 配置属于历史版本，当前主线使用 DSH。<br>
-          <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/actions/runs/48993708097">主线 CI ↗</a> · <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/Status.md">验收范围 ↗</a></p>
+          <p>下图来自旧版控制台，以确定性数据展示接口和页面。图中 Pi 配置属于历史版本，当前主线使用 DSH。<br>
+          <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/actions/workflows/Ci.yml?query=branch%3Amain">主线 CI ↗</a> · <a class="text-link" href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/Status.md">验收范围 ↗</a></p>
         </div>
 
         <div class="release-showcase reveal">
@@ -208,8 +209,8 @@ SPDX-License-Identifier: MIT
               <em>确定性验收种子</em>
             </div>
             <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="./ConsoleDev007Dev008Poster.webp?v=20261224-1" type="image/webp">
-              <img src="./ConsoleDev007Dev008.gif?v=20261224-1" width="960" height="600" loading="lazy" decoding="async" alt="知识飞轮控制台依次展示操作中心、知识血缘与差异、评测、来源、Agent 设置和明暗主题">
+              <source media="(prefers-reduced-motion: reduce)" srcset="./ConsoleDev007Dev008Poster.webp?v=20261225-1" type="image/webp">
+              <img src="./ConsoleDev007Dev008.gif?v=20261225-1" width="960" height="600" loading="lazy" decoding="async" alt="知识飞轮控制台依次展示操作中心、知识血缘与差异、评测、来源、Agent 设置和明暗主题">
             </picture>
             <figcaption>
               <span><i></i> 从实际运行的 Console 录制</span>
@@ -373,7 +374,7 @@ SPDX-License-Identifier: MIT
 
     <section id="workbench-demo" class="section section-shell">
       <div class="section-heading reveal"><div><p class="eyebrow">小飞轮 · 知识工作台</p><h2>打开目录，直接阅读知识。</h2><p>体验双栏阅读、搜索、文档历史、亮暗主题与流水线摘要。</p></div><a class="button primary" href="./prototype/index.html">打开交互原型</a></div>
-      <p class="prototype-disclosure">以下为独立交互原型，全部使用浏览器内的示例数据。主版本切换和剪枝仅用于演示，不连接后端、不修改仓库；正式控制台通过现有接口读取卡片正文、历史与证据。</p>
+      <p class="prototype-disclosure">搜索“版本”，打开“知识版本快照”，点“文档历史”后选择“与上一版对比”。切换主版本或剪枝后，点“重置示例”可恢复本项目。此处只操作浏览器中的示例数据，不连接后端或修改仓库。搜索词会写入网址，请勿输入私密内容。</p>
       <iframe class="workbench-demo-frame" src="./prototype/index.html" title="小飞轮知识工作台交互原型（示例数据）" loading="lazy"></iframe>
     </section>
 
@@ -479,7 +480,7 @@ SPDX-License-Identifier: MIT
         <div class="section-intro reveal">
           <p class="eyebrow">开始使用</p>
           <h2>自己动手，或者交给智能体。</h2>
-          <p>两条路径做的是同一件事：装好依赖、跑完门禁、初始化本地知识登记簿，然后在本机打开控制台。</p>
+          <p>仅体验界面可直接<a href="#workbench-demo">试用示例</a>。以下两种方法都会安装依赖、运行检查、初始化登记簿并打开可写的本机控制台。</p>
         </div>
 
         <div class="onboarding reveal">
@@ -492,9 +493,10 @@ SPDX-License-Identifier: MIT
             <div class="onboarding-copy">
               <p class="mono-label">人工运行</p>
               <h3>看着每一步跑完</h3>
-              <p>需要 Git、Node.js 24+ 和 npm。命令结束后，在浏览器打开本地控制台；新环境还没有已验证知识时，查询为空是正常的。</p>
+              <p>需要 Git、Node.js 24+ 和 npm。启动后保持终端运行，在浏览器打开本地控制台；新环境还没有已验证知识时，查询为空是正常的。</p>
               <div class="quick-links">
                 <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/docs/GettingStarted.md">完整快速上手 ↗</a>
+                <a href="https://github.com/linlisWorkTeam/domain-knowledge/issues">反馈问题 · 请先移除私密信息 ↗</a>
                 <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/CONTRIBUTING.md">贡献指南 ↗</a>
                 <a href="https://github.com/linlisWorkTeam/domain-knowledge/blob/main/SECURITY.md">本机与远程访问边界 ↗</a>
               </div>
@@ -574,7 +576,7 @@ npm run knowledge:serve</code></pre>
   <footer class="site-footer">
     <div class="section-shell footer-grid">
       <div class="footer-brand">
-        <img src="./Mark.svg?v=20261224-1" width="34" height="34" alt="">
+        <img src="./Mark.svg?v=20261225-1" width="34" height="34" alt="">
         <div><strong>知识飞轮</strong><small>经得起复验的工程知识</small></div>
       </div>
       <div class="footer-links">
@@ -588,7 +590,7 @@ npm run knowledge:serve</code></pre>
   </footer>
 
   <div class="copy-toast" data-toast role="status" aria-live="polite" hidden>命令已复制</div>
-  <script src="./App.js?v=20261224-1" defer></script>
+  <script src="./App.js?v=20261225-1" defer></script>
 </body>
 </html>
 

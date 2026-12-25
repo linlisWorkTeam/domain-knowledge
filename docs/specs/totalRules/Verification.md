@@ -138,7 +138,7 @@ SPDX-License-Identifier: MIT
 | KF-UI-014 | AC-UI-014 | Implemented | `web/App.js` + `src/domain/workflow/AgentDefinitions.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-015 | AC-UI-015 | Implemented | `web/App.js` + `src/interfaces/runner/Server.ts` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-016 | AC-UI-016 | Implemented | `web/App.js` + `src/interfaces/runner/ConsoleReadModel.ts` | `tests/e2e/Console.spec.ts` + `tests/acceptance/AutomatedLanggraphFlow.test.ts` |
-| KF-UI-017 | AC-UI-017 | Implemented | `web/index.html` + `web/App.js` + `site/index.html` + `site/App.js` | — |
+| KF-UI-017 | AC-UI-017 | Implemented | `web/index.html` + `web/App.js` + `site/index.html` + `site/App.js` + `site/prototype/index.html` + `site/prototype/App.js` | — |
 | KF-UI-018 | AC-UI-018 | Implemented | `.env.example` + `web/App.js` | `tests/e2e/Console.spec.ts` + `tests/integration/Server.test.ts` |
 | KF-UI-019 | AC-UI-019 | Implemented | `web/index.html` + `web/Styles.css` + `web/App.js` | `tests/e2e/Console.spec.ts` |
 | KF-UI-020 | AC-UI-023 | Planned | — | — |

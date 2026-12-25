@@ -12,13 +12,15 @@ SPDX-License-Identifier: MIT
 <details lang="en">
 <summary>English summary</summary>
 
-Install Git, Node.js 24+ and npm. Run `npm ci`, `npm run typecheck`, `npm run validate:specs` and `npm test`, then initialize the local runtime with `npm run knowledge -- init`. Start the local Console (direct local access can write) with `npm run knowledge:serve`. An Agent may perform these setup steps, but it must not weaken tests, fabricate evidence or manually turn `CANDIDATE` into `VERIFIED`.
+To explore sample data only, run `npm run site:serve` at the repository root and visit <http://127.0.0.1:4175/prototype/>. To use the actual Console, install Git, Node.js 24+ and npm. Run `npm ci`, `npm run typecheck`, `npm run validate:specs` and `npm test`, then initialize the local runtime with `npm run knowledge -- init`. Start the local Console (direct local access can write) with `npm run knowledge:serve`. An Agent may perform these setup steps, but it must not weaken tests, fabricate evidence or manually turn `CANDIDATE` into `VERIFIED`.
 
 For a remote server, forward port 4174 to your computer before opening localhost. A temporary HTTPS tunnel is an optional public preview. Browsing the Console does not require model credentials; executing DSH workflows does.
 
 </details>
 
-只想查看 Web 页面时，按 [README 的五分钟启动](../README.md#五分钟启动)操作即可，第 4、5、7 节是按需执行的数据与业务步骤。第 2 节用于验证检出版本；页面能打开不代表完整业务流程已通过验收。
+只看示例时，可按[示例工作台说明](../README.md#先试示例工作台)启动 4175 端口。浏览器搜索、版本切换、剪枝和重置仅影响本地示例。若端口冲突，可在 Bash 下运行 `WP_SITE_PORT=4185 npm run site:serve`，再打开 <http://127.0.0.1:4185/prototype/>。Ctrl+C 停止服务。演示不访问 Console 或真实数据。
+
+需要使用本地 Console 时，按 [README 的五分钟启动](../README.md#五分钟启动)操作即可，第 4、5、7 节是按需执行的数据与业务步骤。第 2 节用于验证检出版本；页面能打开不代表完整业务流程已通过验收。
 
 ## 主线工作台操作
 
@@ -190,7 +192,7 @@ cloudflared tunnel --url http://127.0.0.1:4174 --no-autoupdate
 | 服务器本机返回 200，自己电脑打不开 | 按上文设置 SSH、平台端口转发或临时隧道；本机探测成功不代表外部可访问。 |
 | `.env.local not found. Continuing without it.` | 首次本机预览没有该文件也可启动；这条提示本身不是失败。 |
 | `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` | 核对 Node 版本、当前提交和未提交改动。主线启动脚本直接运行 TypeScript；旧工作区中的参数属性等语法可能不兼容。先修复代码或更新主线，不把临时 `--experimental-transform-types` 当成标准启动步骤。 |
-| `EADDRINUSE` | 检查端口是否已有旧服务；停止已确认的旧实例，或设置 `WP_KNOWLEDGE_PORT=4175 npm run knowledge:serve`，并同步调整访问与转发端口。 |
+| `EADDRINUSE` | 检查端口是否已有旧服务；停止已确认的旧实例，或设置 `WP_KNOWLEDGE_PORT=4184 npm run knowledge:serve`，并同步调整访问与转发端口。 |
 | Console 数据为空、无法创建批次 | 空运行目录没有演示数据；检查访问方式与写权限。真实执行还需有效 DSH 配置、来源权限和场景文件，见下文。 |
 
 #### 模型配置与写入
