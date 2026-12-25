@@ -208,11 +208,13 @@ button:focus-visible {
 .status-line { display: inline-flex; align-items: center; gap: 9px; color: var(--green); font-family: var(--font-mono); font-size: .62rem; font-weight: 750; letter-spacing: .13em; }
 .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(117, 231, 186, .08); animation: pulse 2.4s ease-out infinite; }
 
+.hero-copy { container-type: inline-size; }
 .hero h1 {
   margin: 25px 0 25px;
-  font-size: clamp(3.25rem, 6.2vw, 5.65rem);
-  line-height: .98;
-  letter-spacing: -.068em;
+  font-size: clamp(2rem, 4.3vw, 4rem);
+  font-size: clamp(2rem, 12cqw, 4.5rem);
+  line-height: 1.18;
+  letter-spacing: -.035em;
 }
 
 .hero h1 em {
@@ -612,7 +614,7 @@ button:focus-visible {
   .demo-sequence li:nth-child(2)::after { display: none; }
   .release-capabilities { grid-template-columns: 1fr; }
   .release-card { min-height: auto; }
-  .hero h1 { font-size: clamp(2.8rem, 14vw, 4.5rem); }
+  .hero h1 { font-size: clamp(2rem, 11vw, 4.5rem); }
   .principle-row { display: grid; grid-template-columns: 1fr 1fr; }
   .hero-visual { min-height: 470px; overflow: clip; }
   .run-window { transform: none; }
@@ -649,6 +651,8 @@ button:focus-visible {
 }
 
 @media (max-width: 470px) {
+  .hero { padding-top: 100px; }
+  .hero-actions { margin-top: 22px; }
   .hero-actions .button, .cta-actions .button { width: 100%; }
   .console-demo-bar em { display: none; }
   .demo-sequence { grid-template-columns: 1fr; }

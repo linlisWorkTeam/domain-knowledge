@@ -31,8 +31,22 @@ const icons = {
 function icon(name, cls='') { return `<svg viewBox="0 0 24 24" aria-hidden="true" class="${cls}">${icons[name] || icons.doc}</svg>`; }
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function readLocal(key, fallback) { try { const value = JSON.parse(localStorage.getItem(key)); return value ?? fallback; } catch { return fallback; } }
-function writeLocal(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Restricted storage does not prevent reading. */ } }
+// Keep controls usable when an embedded browser denies persistent storage.
+const volatileData = new Map();
+function readLocal(key, fallback) {
+  if (volatileData.has(key)) return volatileData.get(key);
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+function writeLocal(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    volatileData.delete(key);
+  } catch {
+    volatileData.set(key, value);
+    $('page-eyebrow').textContent = '示例数据 · 刷新后更改将丢失';
+  }
+}
 
 const seededVersions = [
   { id:'a8f72c1', date:'2026-11-02 10:42', type:'incremental', title:'补充版本快照与恢复边界', change:'更新 3 篇文档', level:3 },
@@ -78,7 +92,13 @@ const scrollKey = () => `${state.project}:${state.version}:${state.doc}`;
 const projectName = () => state.project === 'agent' ? 'agent-runtime' : 'domain-knowledge';
 const currentDocs = () => state.project === 'agent' ? agentDocs : docs;
 const localKey = () => `flywheel-prototype-v1:${state.project}`;
-function projectData() { const saved=readLocal(localKey(),{}); return {main:typeof saved.main==='string'?saved.main:'a8f72c1',pruned:Array.isArray(saved.pruned)?saved.pruned:[]}; }
+function freshProject() { return { main: seededVersions[0].id, pruned: [] }; }
+function projectData() {
+  const saved = readLocal(localKey(), {});
+  if (!seededVersions.some(v => v.id === saved.main) || !Array.isArray(saved.pruned)
+    || saved.pruned.includes(saved.main)) return freshProject();
+  return { main: saved.main, pruned: saved.pruned };
+}
 function versions() { const removed=projectData().pruned; return seededVersions.filter(v=>!removed.includes(v.id)); }
 function currentVersion() { return versions().find(v=>v.id===state.version) || versions()[0]; }
 function visibleDocs() { return currentDocs().filter(d=>d.since<=currentVersion().level); }
@@ -94,7 +114,7 @@ function normalizeRoute() {
 }
 function readRoute() {
   const p=new URLSearchParams(location.search);
-  state.page=p.get('page')||'knowledge';state.project=p.get('project')||'flywheel';
+  state.page=p.get('page')||'knowledge';state.project=p.get('project')==='agent'?'agent':'flywheel';
   state.version=p.get('version')||projectData().main;
   state.doc=p.get('doc')||readLocal(`flywheel-last-doc:${state.project}`,state.project==='agent'?'runtime-overview':'overview');
   state.query=p.get('q')||'';
@@ -116,7 +136,8 @@ function render() {
   document.querySelectorAll('[data-page]').forEach(a=>{ if(a.closest('.topnav')) {if(a.dataset.page===state.page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');} });
   $('project-select').value=state.project;
   $('page-title').textContent=state.page==='knowledge'?'知识库':'流水线';
-  $('page-eyebrow').textContent=state.page==='knowledge'?'KNOWLEDGE WORKSPACE':'PIPELINE WORKSPACE';
+  $('page-eyebrow').textContent = volatileData.size ? '示例数据 · 刷新后更改将丢失' : '示例数据 · 未连接后端';
+  $('reset-demo').hidden = state.page !== 'knowledge';
   $('page-description').textContent=state.page==='knowledge'?'让代码里的知识，持续生长。':'从源码出发，看见每一步。';
   $('knowledge-view').hidden=state.page!=='knowledge';$('pipelines-view').hidden=state.page!=='pipelines';
   if(state.page==='pipelines'){renderPipelines();return;}
@@ -206,22 +227,41 @@ function confirmAction(action) {
   pendingAction={action,project:state.project,version:state.version};
   const scope=pruneScope(state.version);
   if(action==='prune'&&scope.some(v=>v.id===projectData().main))return;
-  const titles={switch:'设为主版本',restore:'恢复到临时目录',prune:'剪枝知识版本'};
+  const titles={reset:'重置示例',switch:'设为主版本',restore:'恢复到临时目录',prune:'剪枝知识版本'};
   $('confirm-title').textContent=titles[action];
-  $('confirm-description').textContent={switch:'将项目主版本指向当前快照。浏览其他历史版本不会自动改变主版本。',restore:'演示指定快照恢复到临时目录的确认流程；本原型不会创建服务器目录。',prune:'此操作会删除目标版本及其后继记录。请确认下面的完整影响范围。'}[action];
+  $('confirm-description').textContent={reset:'恢复当前示例项目的初始主版本和全部快照，返回文档目录。另一项目和主题不变。',switch:'将项目主版本指向当前快照。浏览其他历史版本不会自动改变主版本。',restore:'演示指定快照恢复到临时目录的确认流程；本原型不会创建服务器目录。',prune:'此操作会删除目标版本及其后继记录。请确认下面的完整影响范围。'}[action];
   $('confirm-scope').innerHTML=`项目：${escapeHtml(projectName())}<br>目标快照：<code>${state.version}</code>${action==='prune'?`<br>受影响的 ${scope.length} 个版本：<br>${scope.map(v=>`<code>${v.id}</code>`).join(' · ')}`:''}`;
+  if (action === 'reset') $('confirm-scope').textContent = '仅重置 ' + projectName() + ' 的本地示例';
   $('prune-check-row').hidden=action!=='prune';$('prune-check').checked=false;
   $('confirm-submit').disabled=action==='prune';
   $('confirm-submit').className=`button ${action==='prune'?'danger':'primary'}`;
   $('confirm-submit').textContent=action==='prune'?'确认剪枝':action==='restore'?'演示恢复':titles[action];
   openDialog('confirm-dialog');
 }
+function resetDemo() {
+  clearTimeout(searchTimer);
+  const data = freshProject();
+  writeLocal(localKey(), data);
+  for (const map of [scrollPositions, folderState]) {
+    for (const key of map.keys()) if (key.startsWith(state.project + ':')) map.delete(key);
+  }
+  catalogScroll = 0;
+  foldersCollapsed = false;
+  $('collapse-folders').innerHTML = icon('collapse');
+  $('collapse-folders').title = '折叠所有目录';
+  $('collapse-folders').setAttribute('aria-label', $('collapse-folders').title);
+  Object.assign(state, { version: data.main, doc: currentDocs()[0].id, query: '', focus: false, searching: false });
+  $('workbench').classList.remove('mobile-reading');
+  updateUrl(true);
+  showToast('已恢复 ' + projectName() + ' 示例。');
+}
 function executeAction(event) {
   event.preventDefault();if(!pendingAction)return;
   const {action,version,project}=pendingAction;
   if(project!==state.project||version!==state.version){closeDialog('confirm-dialog');showToast('浏览上下文已变化，请重新选择操作。');return;}
   const data=projectData();
-  if(action==='switch'){data.main=version;writeLocal(localKey(),data);showToast(`演示：已将 ${version} 设为主版本。`);}
+  if (action === 'reset') resetDemo();
+  else if(action==='switch'){data.main=version;writeLocal(localKey(),data);showToast(`演示：已将 ${version} 设为主版本。`);}
   else if(action==='prune'){
     const scope=pruneScope(version);
     if(!$('prune-check').checked||scope.some(v=>v.id===data.main))return;
@@ -299,6 +339,7 @@ $('refresh-button').addEventListener('click',()=>{
   setTimeout(()=>{render();$('refresh-button').disabled=false;$('refresh-button').innerHTML=icon('refresh')+'刷新';showToast('示例数据已刷新，阅读位置已保留。');},250);
   rememberScroll();
 });
+$('reset-demo').addEventListener('click', () => confirmAction('reset'));
 $('versions-button').addEventListener('click',()=>{renderVersionPanel();openDialog('version-dialog');});
 $('return-main').addEventListener('click',()=>navigate({version:projectData().main}));
 $('search-form').addEventListener('submit',submitSearch);
