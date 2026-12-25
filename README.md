@@ -10,6 +10,8 @@ SPDX-License-Identifier: MIT
 <details lang="en">
 <summary>English summary</summary>
 
+For an existing Linux installation, [check the installed version](docs/LinuxInstall.md#停止升级和卸载) and verify the new download before stopping the service. Keep the same data directory. The v0.2.0 uninstall command removes all installed versions without another prompt. Upgrades do not require it.
+
 domain-knowledge is the executable Knowledge Flywheel repository. It owns orchestration, runtime state, evaluation, gates, APIs and the Console. The separate wpKnowledge repository stores reviewed knowledge content and evidence; it no longer contains application code.
 
 </details>
@@ -72,7 +74,7 @@ SQLite Registry 与 CAS 是运行时事实源，默认写到本仓库 `.workpane
 - CLI、资源化 HTTP API、DSH Adapter、双主题 Console 和项目网站；
 - 项目无关的场景输入、真实评测与脱敏演示证据。
 
-Linux 安装包的离线安装、启动、配置、升级和卸载见[安装指南](docs/LinuxInstall.md)。代表性模块的浏览器入口不要求编辑场景 JSON。当前验收状态与限制见[实施与验收记录](docs/Status.md)。
+Linux 离线包的安装、启动和配置见[安装指南](docs/LinuxInstall.md)。已有安装请先[检查状态和恢复步骤](docs/LinuxInstall.md#停止升级和卸载)，升级无需卸载。代表性模块的浏览器入口不要求编辑场景 JSON。当前验收状态与限制见[实施与验收记录](docs/Status.md)。
 
 ## 五分钟启动
 
