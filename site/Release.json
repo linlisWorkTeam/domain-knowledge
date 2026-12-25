@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "releaseId": "workbench-47ab831-20261225",
-  "assetVersion": "20261225-1",
-  "contentDigest": "sha256:ac2c074aafc830d2d4ee8a7695bf03412a1eb6376bc44ce7964c8d0498179a59",
-  "contentCommit": "47ab8313481e300bbea02d9e732fcc7eb380f3c4",
+  "releaseId": "workbench-fa80243-20261225",
+  "assetVersion": "20261225-2",
+  "contentDigest": "sha256:100f099895db4288573b33df54cde6929589ced9f2aafb17521d8ec5423c2d96",
+  "contentCommit": "fa802435ba31999cc10c1c334556d67bdaf05d98",
   "sourceRepository": "linlisWorkTeam/domain-knowledge",
   "evidenceRunId": "5503b6bc-0350-4b53-98cc-6fbf3a13aaa9",
   "siteRoot": "site",

@@ -118,6 +118,10 @@ function readRoute() {
   state.version=p.get('version')||projectData().main;
   state.doc=p.get('doc')||readLocal(`flywheel-last-doc:${state.project}`,state.project==='agent'?'runtime-overview':'overview');
   state.query=p.get('q')||'';
+  // Both a search and a document URL include doc. Restore the actual visible pane.
+  const reading = history.state?.reading ?? p.has('doc');
+  $('workbench').classList.toggle('mobile-reading', reading);
+  state.focus = false;
   normalizeRoute();
 }
 function rememberScroll() { scrollPositions.set(scrollKey(),$('reader-scroll').scrollTop); }
@@ -125,11 +129,12 @@ function updateUrl(replace=false) {
   const u=new URL(location.href);u.search='';u.hash='';
   u.searchParams.set('page',state.page);u.searchParams.set('project',state.project);
   if(state.page==='knowledge') {u.searchParams.set('version',state.version);u.searchParams.set('doc',state.doc);if(state.query)u.searchParams.set('q',state.query);}
-  history[replace?'replaceState':'pushState']({flywheel:true},'',u);
+  const reading = $('workbench').classList.contains('mobile-reading');
+  history[replace?'replaceState':'pushState']({flywheel:true, reading},'',u);
 }
 function navigate(patch,{replace=false,mobile=false}={}) {
-  rememberScroll();Object.assign(state,patch);normalizeRoute();updateUrl(replace);render();
   if(mobile) $('workbench').classList.add('mobile-reading');
+  rememberScroll();Object.assign(state,patch);normalizeRoute();updateUrl(replace);render();
 }
 function render() {
   document.title=`${state.page==='knowledge'?'知识库':'流水线'} · 小飞轮`;
@@ -147,13 +152,23 @@ function render() {
   $('return-main').hidden=isMain();
   $('catalog-count').textContent=`${visibleDocs().length} 篇文档`;
   $('search-input').value=state.query;
+  renderFocus();
+  $('catalog-footer-text').textContent=isMain()?'当前版本已登记':'历史快照 · 只读浏览';
+  renderCatalog();renderDocument();
+}
+function renderFocus() {
   $('workbench').classList.toggle('focus-mode',state.focus);
   $('focus-button').innerHTML=icon(state.focus?'collapse':'focus');
   $('focus-button').setAttribute('aria-label',state.focus?'退出专注阅读':'专注阅读');
   $('focus-button').title=state.focus?'退出专注阅读':'专注阅读';
   $('focus-button').setAttribute('aria-pressed',String(state.focus));
-  $('catalog-footer-text').textContent=isMain()?'当前版本已登记':'历史快照 · 只读浏览';
-  renderCatalog();renderDocument();
+}
+function showCatalog() {
+  state.focus = false;
+  $('workbench').classList.remove('mobile-reading');
+  renderFocus();
+  updateUrl(true);
+  $('search-input').focus();
 }
 function renderCatalog() {
   const list=visibleDocs(),container=$('catalog-content');
@@ -284,10 +299,20 @@ function showDiff() {
   $('diff-content').innerHTML=`<div class="diff-meta"><span>${escapeHtml(doc.path)}</span><code>${previous.id}</code>${icon('arrow')}<code>${state.version}</code></div><p class="diff-context">本版记录 · ${before===after?'该段内容未变化':'1 段更新'}</p>${before===after?`<div class="diff-line">${escapeHtml(after)}</div>`:`<div class="diff-line removed">− ${escapeHtml(before)}</div><div class="diff-line added">+ ${escapeHtml(after)}</div>`}<p class="diff-context">对比示例文档的“本版记录”段落。两个快照中其余正文保持一致。</p>`;
   openDialog('diff-dialog');
 }
-function clearSearch() {clearTimeout(searchTimer);catalogScroll=0;state.searching=false;navigate({query:''});$('search-input').focus();}
+function clearSearch() {
+  clearTimeout(searchTimer);
+  catalogScroll=0;
+  state.searching=false;
+  state.focus=false;
+  $('workbench').classList.remove('mobile-reading');
+  navigate({query:''});
+  $('search-input').focus();
+}
 function submitSearch(event) {
   event.preventDefault();const query=$('search-input').value.trim();if(!query){clearSearch();return;}
-  clearTimeout(searchTimer);catalogScroll=0;state.query=query;state.searching=true;updateUrl();renderCatalog();
+  clearTimeout(searchTimer);catalogScroll=0;state.query=query;state.searching=true;
+  $('workbench').classList.remove('mobile-reading');
+  updateUrl();renderCatalog();
   searchTimer=setTimeout(()=>{state.searching=false;renderCatalog();},180);
 }
 function renderPipelines() {
@@ -332,7 +357,9 @@ $('theme-button').addEventListener('click',()=>applyTheme(document.documentEleme
 $('project-select').addEventListener('change',()=>{
   rememberScroll();clearTimeout(searchTimer);state.searching=false;state.project=$('project-select').value;
   state.version=projectData().main;state.doc=readLocal(`flywheel-last-doc:${state.project}`,'');state.query='';catalogScroll=0;
-  normalizeRoute();updateUrl();render();$('workbench').classList.remove('mobile-reading');
+  state.focus = false;
+  $('workbench').classList.remove('mobile-reading');
+  normalizeRoute();updateUrl();render();
 });
 $('refresh-button').addEventListener('click',()=>{
   $('refresh-button').disabled=true;$('refresh-button').innerHTML=icon('refresh')+'刷新中';
@@ -355,8 +382,13 @@ $('collapse-folders').addEventListener('click',()=>{
   $('collapse-folders').title=foldersCollapsed?'展开所有目录':'折叠所有目录';
   $('collapse-folders').setAttribute('aria-label',$('collapse-folders').title);
 });
-$('focus-button').addEventListener('click',()=>{rememberScroll();state.focus=!state.focus;render();$('workbench').classList.add('mobile-reading');});
-$('mobile-back').addEventListener('click',()=>{state.focus=false;$('workbench').classList.remove('mobile-reading','focus-mode');$('search-input').focus();});
+$('focus-button').addEventListener('click',()=>{
+  state.focus = !state.focus;
+  $('workbench').classList.add('mobile-reading');
+  renderFocus();
+  updateUrl(true);
+});
+$('mobile-back').addEventListener('click', showCatalog);
 $('doc-history-button').addEventListener('click',showDocHistory);
 $('prune-check').addEventListener('change',()=>$('confirm-submit').disabled=!$('prune-check').checked);
 $('confirm-form').addEventListener('submit',executeAction);
@@ -364,15 +396,21 @@ document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('cli
 document.addEventListener('keydown',event=>{
   if(document.querySelector('dialog[open]'))return;
   if(event.key==='/'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)&&state.page==='knowledge'){
-    event.preventDefault();state.focus=false;$('workbench').classList.remove('mobile-reading','focus-mode');$('search-input').focus();
+    event.preventDefault();showCatalog();
   }
   if(event.key==='Escape'&&state.page==='knowledge'){
     if(state.query||$('search-input').value){event.preventDefault();clearSearch();}
-    else if(state.focus){state.focus=false;render();}
-    else if(matchMedia('(max-width:1023px)').matches){$('workbench').classList.remove('mobile-reading');$('search-input').focus();}
+    else if(state.focus){state.focus=false;renderFocus();}
+    else if(matchMedia('(max-width:1023px)').matches)showCatalog();
   }
 });
-window.addEventListener('popstate',()=>{rememberScroll();clearTimeout(searchTimer);state.searching=false;readRoute();render();if(matchMedia('(max-width:1023px)').matches)$('workbench').classList.add('mobile-reading');});
+window.addEventListener('popstate',()=>{
+  rememberScroll();
+  clearTimeout(searchTimer);
+  state.searching=false;
+  readRoute();
+  render();
+});
 
 $('project-icon').innerHTML=icon('folder');$('branch-icon').innerHTML=icon('branch');$('search-icon').innerHTML=icon('search');
 $('breadcrumb-icon').innerHTML=icon('doc');$('refresh-button').innerHTML=icon('refresh')+'刷新';
@@ -381,6 +419,4 @@ $('doc-history-button').innerHTML=icon('history')+'文档历史';
 $('collapse-folders').innerHTML=icon('collapse');$('mobile-back').innerHTML=icon('back');
 document.querySelectorAll('button[data-close]').forEach(button=>{if(button.classList.contains('icon-button'))button.innerHTML=icon('close');});
 applyTheme(readLocal('flywheel-ui-theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
-const initialDeepLink=new URLSearchParams(location.search).has('doc');
 readRoute();updateUrl(true);render();
-if(initialDeepLink&&matchMedia('(max-width:1023px)').matches)$('workbench').classList.add('mobile-reading');
