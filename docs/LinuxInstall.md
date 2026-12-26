@@ -69,7 +69,9 @@ Git 默认关闭。填写 HTTPS/SSH 仓库地址、分支和可选 HTTPS 令牌�
 /opt/domain-knowledge/knowledge check
 ```
 
-`status` 输出 `RUNNING` 或 `STOPPED`，两种状态都可能返回 0。`check` 校验当前版本及工具。若检查通过而服务已停止，可单独运行 `/opt/domain-knowledge/knowledge start`。需要停机时运行 `/opt/domain-knowledge/knowledge stop`。
+`status` 输出 `RUNNING` 或 `STOPPED`，两种状态都可能返回 0。`STOPPED` 表示启动器没有识别到当前数据目录对应的运行进程。若原来设置过 `WP_FLYWHEEL_HOME`，换终端后遗漏该变量，即使原服务仍在运行也可能看到 `STOPPED`。请先核对数据目录，再决定是否启动、升级或卸载。
+
+`check` 校验当前版本及工具。若检查通过而服务已停止，可单独运行 `/opt/domain-knowledge/knowledge start`。需要停机时运行 `/opt/domain-knowledge/knowledge stop`。
 
 ### 升级前先校验
 
