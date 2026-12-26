@@ -10,13 +10,15 @@ SPDX-License-Identifier: MIT
 <details lang="en">
 <summary>English summary</summary>
 
-For an existing Linux installation, [check the existing installation](docs/LinuxInstall.md#停止升级和卸载) and verify the new download before stopping the service. Keep the same data directory. The v0.2.0 uninstall command removes all installed versions without another prompt. Upgrades do not require it.
+If you already use **v0.2.0**, [check the existing installation](docs/LinuxInstall.md#停止升级和卸载) before upgrading. **Do not run the entire maintenance block** in either copy of `LinuxInstall.md` from that release (the attachment and the guide inside the `.run` package). Its final command removes all installed versions without confirmation, even if the upgrade failed. Keep your data directory and verify the new download before stopping the service.
 
 domain-knowledge is the executable Knowledge Flywheel repository. It owns orchestration, runtime state, evaluation, gates, APIs and the Console. The separate wpKnowledge repository stores reviewed knowledge content and evidence; it no longer contains application code.
 
 </details>
 
 ## 先选择版本
+
+> **已有 v0.2.0 安装？** 发行页附件和 `.run` 包内的旧版 `LinuxInstall.md` 在维护示例末尾都包含卸载命令。**请勿整段执行**，升级失败后仍可能删除所有已安装版本。请按[当前维护指南](docs/LinuxInstall.md#停止升级和卸载)检查，升级无需卸载。
 
 | 入口 | 能验证什么 |
 | --- | --- |
