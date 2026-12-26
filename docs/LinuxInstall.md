@@ -11,11 +11,13 @@ SPDX-License-Identifier: MIT
 
 ## 构建安装包
 
-在完成 worktree bootstrap 的干净提交中，使用 Node 24 执行：
+只想运行正式版的用户可以直接跳到[安装与启动](#安装与启动)。下面的构建命令对应 [v0.2.0 源码](https://github.com/linlisWorkTeam/domain-knowledge/tree/v0.2.0)。请在 OpenCloudOS 9.4 x86_64 上使用该标签的干净工作树，按该版本的说明完成 worktree bootstrap，再用 Node 24 执行。旧标签中的维护示例有误，升级和恢复请使用[本页的维护步骤](#停止升级和卸载)。
 
 ```sh
 node scripts/release/BuildLinuxBundle.mjs 0.2.0 /tmp/knowledge-release
 ```
+
+构建脚本只接受 `0.2.x` 格式的版本号，且必须与当前工作树的 `package.json` 完全一致。在其他提交上遇到 `Bundle version must match package.json` 时，请核实标签和工作树。不要修改版本号来跳过检查。
 
 构建脚本不下载依赖，并要求工作树无修改。它从 Git 跟踪文件清单提取应用，复制当前已锁定的依赖，串行计算每个文件摘要，以 gzip 低压缩等级限制 ECS 资源占用，并去掉 gzip 时间戳以保持构建可复现。构建还验证 TypeScript 的 Linux x64 原生编译器存在，修复 Git helper 在安装布局中的相对链接，记录全部包内符号链接并拒绝越界。工具清单记录版本、SHA-256、源码提交和 lockfile 摘要。`Manifest.json`、`ThirdParty.json` 和 Node/Git/Bubblewrap 许可证随包提供，依赖自带许可证保留在 node_modules 中。
 
@@ -34,9 +36,11 @@ sh domain-knowledge-0.2.0-linux-x86_64.run --prefix /opt/domain-knowledge &&
 
 无权限写 `/opt` 时选择当前账户可写的绝对目录；默认路径为 `$HOME/.local/share/domain-knowledge`。不需要预装 Node、Git、DSH、TypeScript 或 npm。系统基础 shell、tar、gzip、sha256sum 和支持用户/进程/网络命名空间的内核仍是操作系统要求。
 
-默认地址为 `http://127.0.0.1:4310`。首次启动生成 `data/Configuration.env`，权限为 600，包含随机访问令牌。将令牌值输入浏览器的治理模式认证框。模型 API 地址、`deepseek-v4-flash` 与 API Key 在「Agent 设置」页面配置并验证。点击连接验证会先读取模型列表，再发送一次最多 64 输出 token 的实际生成请求，可能消耗少量订阅额度；30 秒总期限包含排队。保存和读取设置不会调用模型。旧版只有列表验证的记录需要手动重新验证。密钥不应写入源码、截图或发布证据。
+默认地址为 `http://127.0.0.1:4310`。`start` 会检查进程是否存活，网页可能稍后才可访问。刚启动时若浏览器提示连接被拒绝，稍等片刻再刷新。仍无法打开时，先[检查运行状态](#检查现有安装)，核对地址、端口和实际数据目录下的 `server.log`，无需重新安装。
 
-浏览器「批次」页选择的是服务器上的项目仓库目录。目录必须属于服务器允许范围。点击「启动知识飞轮」运行固定 markdownLite 场景，最多 3 轮、30 分钟，角色串行，复用批次进度、取消与评测证据。机器不支持隔离时，启动明确失败并记录 `data/isolation-check.log`。
+首次启动生成 `data/Configuration.env`，权限为 600，包含随机访问令牌。将令牌值输入浏览器的治理模式认证框。模型 API 地址、`deepseek-v4-flash` 与 API Key 在「Agent 设置」页面配置并验证。点击连接验证会先读取模型列表，再发送一次最多 64 输出 token 的实际生成请求，可能消耗少量订阅额度；30 秒总期限包含排队。保存和读取设置不会调用模型。旧版只有列表验证的记录需要手动重新验证。密钥不应写入源码、截图或发布证据。
+
+v0.2.0 的「飞轮批次」页选择的是服务器上的项目仓库目录。目录必须属于服务器允许范围。点击「启动知识飞轮」运行固定 markdownLite 场景，最多 3 轮、30 分钟，角色串行，复用批次进度、取消与评测证据。机器不支持隔离时，启动明确失败并记录 `data/isolation-check.log`。
 
 目录浏览默认限于安装数据与仓库的父目录。项目位于其他位置时，管理员可在 `data/Configuration.env` 设置 `WP_KNOWLEDGE_DIRECTORY_ROOTS`，用冒号分隔已有的允许根目录，并保留数据目录所在根，例如 `WP_KNOWLEDGE_DIRECTORY_ROOTS=/srv/projects:/opt/domain-knowledge`。重启服务后即可从浏览器选择这些目录；这项设置不扩大角色沙箱的材料范围。
 
@@ -65,7 +69,9 @@ Git 默认关闭。填写 HTTPS/SSH 仓库地址、分支和可选 HTTPS 令牌�
 /opt/domain-knowledge/knowledge check
 ```
 
-`status` 输出 `RUNNING` 或 `STOPPED`，两种状态都可能返回 0。`check` 校验当前版本及工具。若检查通过而服务已停止，可单独运行 `/opt/domain-knowledge/knowledge start`。需要停机时运行 `/opt/domain-knowledge/knowledge stop`。
+`status` 输出 `RUNNING` 或 `STOPPED`，两种状态都可能返回 0。`STOPPED` 表示启动器没有识别到当前数据目录对应的运行进程。若原来设置过 `WP_FLYWHEEL_HOME`，换终端后遗漏该变量，即使原服务仍在运行也可能看到 `STOPPED`。请先核对数据目录，再决定是否启动、升级或卸载。
+
+`check` 校验当前版本及工具。若检查通过而服务已停止，可单独运行 `/opt/domain-knowledge/knowledge start`。需要停机时运行 `/opt/domain-knowledge/knowledge stop`。
 
 ### 升级前先校验
 
