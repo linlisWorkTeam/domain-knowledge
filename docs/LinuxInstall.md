@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 -->
 # Linux 安装与本地发布
 
-[v0.2.0 发行页](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0) 提供安装包、SHA256SUMS 和验收报告。以下安装目标为 OpenCloudOS 9.4 x86_64。浏览器访问服务，安装包包含 Node.js、Git、Bubblewrap、Bash、prlimit、OpenSSH、DSH、应用依赖和 TypeScript 工具；安装及代表模块构建不运行 npm install。真实模型和手动 Git 同步仍需要网络。Windows 和整个桌面项目构建不在本版范围。
+[v0.2.0 发行页](https://github.com/linlisWorkTeam/domain-knowledge/releases/tag/v0.2.0) 提供安装包、同名 `.sha256` 校验文件和验收报告。以下安装目标为 OpenCloudOS 9.4 x86_64。浏览器访问服务，安装包包含 Node.js、Git、Bubblewrap、Bash、prlimit、OpenSSH、DSH、应用依赖和 TypeScript 工具；安装及代表模块构建不运行 npm install。真实模型和手动 Git 同步仍需要网络。Windows 和整个桌面项目构建不在本版范围。
 
 设计参见 [应用层](specs/application/Application.md)、[HTTP API](specs/interfaces/HttpApi.md)、[SQLite 与工件](specs/infrastructure/sqlite/Sqlite.md)。发布验收状态以同版 Release 的证据为准；有构建产物不代表真实模型验收已通过。
 
@@ -54,17 +54,38 @@ Git 默认关闭。填写 HTTPS/SSH 仓库地址、分支和可选 HTTPS 令牌�
 
 ## 停止、升级和卸载
 
-下方 0.2.1 仅为升级文件名示例。仅在取得并校验对应新包后执行升级，卸载按需单独执行。
+> **不要整段执行 v0.2.0 的旧维护示例。** 发行页附件 `LinuxInstall.md` 和安装包内的 `app/docs/LinuxInstall.md` 都把卸载放在“停止、升级和卸载”示例的最后一行。即使找不到升级包，逐行执行的 shell 也可能继续卸载所有应用版本，最终返回成功。请使用下面的检查命令。
+
+### 检查现有安装
+
+下文沿用 `/opt/domain-knowledge`。请替换成实际安装目录。若首次安装时设置过 `WP_FLYWHEEL_HOME`，后续操作应使用原来的数据目录和账户。
 
 ```sh
-/opt/domain-knowledge/knowledge status
-/opt/domain-knowledge/knowledge stop
-sh domain-knowledge-0.2.1-linux-x86_64.run --prefix /opt/domain-knowledge
-/opt/domain-knowledge/knowledge start
-/opt/domain-knowledge/knowledge uninstall
+/opt/domain-knowledge/knowledge status &&
+/opt/domain-knowledge/knowledge check
 ```
 
-版本位于 `versions/<version>`，`current` 与启动器分别原子切换，临时链接在失败时清理。安装目录和独立数据目录采用 700 权限，配置文件拒绝符号链接。升级先停止旧服务，并保留 `data/` 中的配置、SQLite、正文工件和运行记录；相同版本重复安装会拒绝覆盖。`WP_FLYWHEEL_HOME` 可指定独立的数据目录。卸载默认只移除应用版本和启动器，保留用户数据与外部知识仓库。恢复旧应用版本不允许跨执行契约版本恢复未完成运行。
+`status` 输出 `RUNNING` 或 `STOPPED`，两种状态都可能返回 0。`check` 校验当前版本及工具。若检查通过而服务已停止，可单独运行 `/opt/domain-knowledge/knowledge start`。需要停机时运行 `/opt/domain-knowledge/knowledge stop`。
+
+### 升级前先校验
+
+1. 在[发行页](https://github.com/linlisWorkTeam/domain-knowledge/releases)确认目标版本，下载对应的 `.run` 和同名 `.sha256` 文件。按上方安装步骤先完成文件校验。没有新包、校验失败或版本已安装时，到这里停止，保留现有服务和文件。
+2. 选择维护时段，确认没有在途任务，再停止服务并确认状态为 `STOPPED`。备份实际数据目录，默认是安装目录下的 `data/`，其中包含配置、SQLite 数据库、正文工件和运行记录。请保护好备份。
+3. 使用新包的实际文件名和原安装目录执行安装。安装成功后先执行 `knowledge check`，检查通过才启动。逐步确认结果，不要把卸载当作升级或重试步骤。
+
+安装器将程序放在 `versions/<version>`，分别原子切换 `current` 与启动器。安装目录和独立数据目录的权限为 700，配置文件不能是符号链接。
+
+### 失败后如何恢复
+
+- 提示 `This version already exists` 时，先检查现有安装。重启同一版本不需要覆盖版本目录。
+- 如果安装中断，先核对 `current` 指向的版本和启动器，再运行上面的检查。检查失败或版本不明时保留原文件与备份，避免直接删除目录。恢复旧版本也不能跨执行契约版本继续未完成的运行。
+- 启动失败时查看实际数据目录下的 `server.log`。隔离检查失败则查 `isolation-check.log`。反馈前移除令牌、密钥及个人路径。
+
+### 仅在明确要移除应用时卸载
+
+**卸载没有二次确认。** v0.2.0 的 `knowledge uninstall` 会停止服务，删除安装目录内的全部应用版本、`current` 链接和启动器。先确认安装目录与备份。默认数据目录及安装目录以外的数据和知识仓库会保留。不要把数据或备份放在 `versions/` 下。
+
+如果已误执行旧示例，先保留现有数据和日志，备份到安装目录以外。确认所用版本、账户及原数据路径后，按[安装与启动](#安装与启动)分步校验并重装同版应用。运行检查，确认原数据目录无误后再启动。不要把卸载命令的成功退出码当成升级成功的依据。
 
 ## 真实模型验收入口
 
